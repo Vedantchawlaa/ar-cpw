@@ -9,8 +9,11 @@ import {
     computeAllocation,
     validateBuckets,
     type AllocationSummary,
+    type BucketAllocation,
     type FundBucketConfig,
 } from "@/lib/fund-allocation";
+import { DEFAULT_BUCKET_PERIOD, bucketWindow, monthsInWindow, normalizeBucketPeriod } from "@/lib/transaction-period";
+import { businessNow } from "@/lib/staff-attendance";
 
 // Financial data: admin only, same rule as the monthly balance widget.
 async function isAdminUser() {
@@ -35,8 +38,13 @@ async function loadBuckets(): Promise<FundBucketConfig[]> {
         });
         rows = await db.fundBucket.findMany({ orderBy: { position: "asc" } });
     }
-    return rows.map((r) => ({ id: r.id, name: r.name, percent: r.percent, kind: r.kind as FundBucketConfig["kind"], categories: r.categories }));
+    return rows.map((r) => ({ id: r.id, name: r.name, percent: r.percent, kind: r.kind as FundBucketConfig["kind"], categories: r.categories, period: normalizeBucketPeriod(r.period) }));
 }
+
+const dayStart = (key: string) => { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d, 0, 0, 0, 0); };
+const dayEnd = (key: string) => { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d, 23, 59, 59, 999); };
+/** Prisma filter for the transfer records of every month a window touches. */
+const transferMonths = (from: string, to: string) => ({ OR: monthsInWindow(from, to).map((m) => ({ month: m.month, year: m.year })) });
 
 export type FundAllocationResult =
     | { ok: true; summary: AllocationSummary; month: number; year: number }
@@ -45,22 +53,46 @@ export type FundAllocationResult =
 export async function getFundAllocation(month: number, year: number): Promise<FundAllocationResult | null> {
     if (!(await isAdminUser())) return null;
     try {
-        const start = new Date(year, month, 1);
-        const end = new Date(year, month + 1, 0, 23, 59, 59, 999);
-        // Sequential on purpose: keeps this card to one pooled connection at a time.
         const buckets = await loadBuckets();
-        const totals = await db.transaction.groupBy({
-            by: ["type", "category"],
-            where: { date: { gte: start, lte: end } },
-            _sum: { amount: true },
-        });
-        const transfers = await db.fundTransfer.findMany({ where: { month, year }, select: { bucketId: true, amount: true } });
-        const transactions = totals.map((t) => ({ type: t.type, category: t.category, amount: t._sum.amount ?? 0 }));
-        const transferMap = Object.fromEntries(transfers.map((t) => [t.bucketId, t.amount]));
-        return { ok: true, month, year, summary: computeAllocation(buckets, transactions, transferMap) };
+        const today = businessNow().date;
+        const totalsFor = async (from: string, to: string) =>
+            (await db.transaction.groupBy({ by: ["type", "category"], where: { date: { gte: dayStart(from), lte: dayEnd(to) } }, _sum: { amount: true } }))
+                .map((t) => ({ type: t.type, category: t.category, amount: t._sum.amount ?? 0 }));
+
+        // Buckets sharing a period share one query; each period has its own income and spending
+        const periods = [...new Set(buckets.map((b) => b.period ?? DEFAULT_BUCKET_PERIOD))];
+        const month1 = bucketWindow(DEFAULT_BUCKET_PERIOD, year, month, today);
+        const [monthTotals, thisMonthTransfers, ...groups] = await Promise.all([
+            totalsFor(month1.from, month1.to),
+            db.fundTransfer.findMany({ where: { month, year }, select: { bucketId: true, amount: true } }),
+            ...periods.map(async (period) => {
+                const w = bucketWindow(period, year, month, today);
+                const inPeriod = buckets.filter((b) => (b.period ?? DEFAULT_BUCKET_PERIOD) === period);
+                const [totals, transfers] = await Promise.all([
+                    period === DEFAULT_BUCKET_PERIOD ? null : totalsFor(w.from, w.to),
+                    db.fundTransfer.findMany({ where: { bucketId: { in: inPeriod.map((b) => b.id!) }, ...transferMonths(w.from, w.to) }, select: { bucketId: true, amount: true } }),
+                ]);
+                const moved: Record<string, number> = {};
+                for (const t of transfers) moved[t.bucketId] = (moved[t.bucketId] || 0) + t.amount;
+                return { period, window: w, buckets: inPeriod, totals, moved };
+            }),
+        ]);
+
+        // Month view of every bucket: the card's income and the "not linked to any bucket" warning
+        const monthSummary = computeAllocation(buckets, monthTotals);
+        const movedThisMonth = Object.fromEntries(thisMonthTransfers.map((t) => [t.bucketId, t.amount]));
+        const rows = new Map<string, BucketAllocation>();
+        for (const g of groups) {
+            const s = computeAllocation(g.buckets, g.totals ?? monthTotals, g.moved);
+            for (const r of s.buckets) {
+                rows.set(r.id!, { ...r, period: g.period, from: g.window.from, to: g.window.to, income: s.income, movedThisMonth: movedThisMonth[r.id!] || 0 });
+            }
+        }
+        const summary: AllocationSummary = { ...monthSummary, buckets: buckets.map((b) => rows.get(b.id!)!) };
+        return { ok: true, month, year, summary };
     } catch (error) {
         console.error("Failed to load fund allocation:", error);
-        return { ok: false, error: "Fund allocation is not set up yet. Run prisma/sql/2026-11-13-fund-allocation.sql on the database." };
+        return { ok: false, error: "Fund allocation needs a database update. Run prisma/sql/2026-11-13-fund-allocation.sql and prisma/sql/2026-11-30-fund-bucket-period.sql on the database." };
     }
 }
 
@@ -73,30 +105,33 @@ export interface BucketTransactionRow {
 }
 
 export type BucketDetailResult =
-    | { ok: true; spent: BucketTransactionRow[]; moved: { amount: number; updatedAt: string } | null }
+    | { ok: true; spent: BucketTransactionRow[]; moved: { month: number; year: number; amount: number; updatedAt: string }[]; from: string; to: string }
     | { ok: false; error: string };
 
-/** The expenses counted against a bucket in a month, plus the amount marked as moved. */
+/** The expenses counted against a bucket over its own period, plus the amounts marked as moved in it. */
 export async function getBucketTransactions(bucketId: string, month: number, year: number): Promise<BucketDetailResult> {
     if (!(await isAdminUser())) return { ok: false, error: "Only admins can view this." };
     if (!Number.isInteger(month) || month < 0 || month > 11 || !Number.isInteger(year)) return { ok: false, error: "Invalid month." };
     try {
         const bucket = await db.fundBucket.findUnique({ where: { id: bucketId } });
         if (!bucket) return { ok: false, error: "Bucket not found." };
-        const start = new Date(year, month, 1);
-        const end = new Date(year, month + 1, 0, 23, 59, 59, 999);
-        const spent = bucket.categories.length > 0
-            ? await db.transaction.findMany({
-                where: { type: "EXPENSE", category: { in: bucket.categories }, date: { gte: start, lte: end } },
-                orderBy: { date: "desc" },
-                select: { id: true, date: true, category: true, description: true, amount: true },
-            })
-            : [];
-        const transfer = await db.fundTransfer.findUnique({ where: { bucketId_month_year: { bucketId, month, year } } });
+        const { from, to } = bucketWindow(bucket.period, year, month, businessNow().date);
+        const [spent, transfers] = await Promise.all([
+            bucket.categories.length > 0
+                ? db.transaction.findMany({
+                    where: { type: "EXPENSE", category: { in: bucket.categories }, date: { gte: dayStart(from), lte: dayEnd(to) } },
+                    orderBy: { date: "desc" },
+                    select: { id: true, date: true, category: true, description: true, amount: true },
+                })
+                : [],
+            db.fundTransfer.findMany({ where: { bucketId, ...transferMonths(from, to) }, orderBy: [{ year: "desc" }, { month: "desc" }] }),
+        ]);
         return {
             ok: true,
+            from,
+            to,
             spent: spent.map((t) => ({ ...t, date: t.date.toISOString() })),
-            moved: transfer ? { amount: transfer.amount, updatedAt: transfer.updatedAt.toISOString() } : null,
+            moved: transfers.map((t) => ({ month: t.month, year: t.year, amount: t.amount, updatedAt: t.updatedAt.toISOString() })),
         };
     } catch (error) {
         console.error("Failed to load bucket transactions:", error);
@@ -110,6 +145,8 @@ const BucketSchema = z.object({
     percent: z.coerce.number(),
     kind: z.enum(["SPEND", "SAVE"]),
     categories: z.array(z.string().trim().min(1).max(60)).max(50),
+    // "1m" (selected month), "<n>d" up to ~10 years, "<n>m" up to 10 years
+    period: z.string().regex(/^(\d{1,4}d|\d{1,3}m)$/, "Pick a valid period").optional().default(DEFAULT_BUCKET_PERIOD),
 });
 
 export async function saveFundBuckets(input: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -126,7 +163,7 @@ export async function saveFundBuckets(input: unknown): Promise<{ ok: true } | { 
             // Removing a bucket also removes its transfer history (cascade)
             await tx.fundBucket.deleteMany({ where: { id: { notIn: keepIds } } });
             for (const [position, b] of buckets.entries()) {
-                const data = { name: b.name, percent: b.percent, kind: b.kind, categories: b.categories, position };
+                const data = { name: b.name, percent: b.percent, kind: b.kind, categories: b.categories, period: normalizeBucketPeriod(b.period), position };
                 if (b.id) await tx.fundBucket.update({ where: { id: b.id }, data });
                 else await tx.fundBucket.create({ data });
             }

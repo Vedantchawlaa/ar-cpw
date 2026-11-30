@@ -21,6 +21,8 @@ export interface FundBucketConfig {
     percent: number;
     kind: BucketKind;
     categories: string[]; // expense categories counted against a SPEND bucket
+    /** How far back the bucket looks: "1m" = selected month (default), "90d", "3m"... */
+    period?: string;
 }
 
 export interface AllocationTransaction {
@@ -42,6 +44,12 @@ export interface BucketAllocation {
     remaining: number; // allocated - used; negative means overspent
     usedRatio: number; // used / allocated (0 when nothing allocated)
     status: "ok" | "near" | "over";
+    // Filled in by the server when buckets have their own periods
+    period?: string;
+    from?: string; // YYYY-MM-DD, first day this bucket covers
+    to?: string; // YYYY-MM-DD, last day
+    income?: number; // income in this bucket's period (its % is taken of this)
+    movedThisMonth?: number; // part of `moved` marked in the selected month (what "Mark moved" edits)
 }
 
 export interface AllocationSummary {
@@ -123,6 +131,7 @@ export function computeAllocation(
             percent: b.percent,
             kind: b.kind,
             categories: b.categories,
+            period: b.period,
             allocated,
             moved,
             // SPEND: only what is left after spending gets moved. SAVE: used === moved.

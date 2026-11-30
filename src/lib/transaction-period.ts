@@ -143,3 +143,46 @@ export function periodLabel(p: Period, today?: string): string {
 export function periodDays(p: Period): number | null {
     return p.kind === "all" ? null : daysBetween(p.from, p.to) + 1;
 }
+
+// ── fund allocation: each bucket can look at its own period ─────────────
+/** Bucket periods: "1m" = the selected month, "<n>d" = last n days, "<n>m" = last n calendar months. */
+export const DEFAULT_BUCKET_PERIOD = "1m";
+
+export function normalizeBucketPeriod(value: string | null | undefined): string {
+    const span = parseSpan(value);
+    return span && span.unit !== "w" ? spanKey(span) : DEFAULT_BUCKET_PERIOD;
+}
+
+/**
+ * The dates a bucket covers when viewing `month` (0-11) of `year`. Month periods are whole
+ * calendar months ending with the selected month. Day periods end on the selected month's
+ * last day, or today while that month is still running.
+ */
+export function bucketWindow(period: string, year: number, month: number, today: string): { from: string; to: string } {
+    const span = parseSpan(normalizeBucketPeriod(period))!;
+    const monthStart = `${year}-${String(month + 1).padStart(2, "0")}-01`;
+    const monthEnd = lastOfMonth(monthStart);
+    const anchor = span.unit === "m" ? monthEnd : today >= monthStart && today < monthEnd ? today : monthEnd;
+    const w = windowEndingToday(span, anchor);
+    return { from: w.from, to: w.to };
+}
+
+/** Every calendar month (month 0-11) the window touches, oldest first. */
+export function monthsInWindow(from: string, to: string): { month: number; year: number }[] {
+    const out: { month: number; year: number }[] = [];
+    let y = Number(from.slice(0, 4)), m = Number(from.slice(5, 7)) - 1;
+    const endY = Number(to.slice(0, 4)), endM = Number(to.slice(5, 7)) - 1;
+    while (y < endY || (y === endY && m <= endM)) {
+        out.push({ month: m, year: y });
+        if (++m === 12) { m = 0; y++; }
+    }
+    return out;
+}
+
+/** "This month", "Last 90 days", "Last 3 months". */
+export function bucketPeriodLabel(period: string): string {
+    const key = normalizeBucketPeriod(period);
+    if (key === DEFAULT_BUCKET_PERIOD) return "This month";
+    const span = parseSpan(key)!;
+    return `Last ${span.n} ${span.unit === "d" ? (span.n === 1 ? "day" : "days") : span.n === 1 ? "month" : "months"}`;
+}

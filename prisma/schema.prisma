@@ -404,6 +404,7 @@ model FundBucket {
   percent    Float
   kind       String         @default("SPEND") // SPEND | SAVE
   categories String[]       @default([]) // expense categories counted against a SPEND bucket
+  period     String         @default("1m") // how far back this bucket looks: 1m = selected month, 90d, 3m...
   position   Int            @default(0)
   createdAt  DateTime       @default(now())
   updatedAt  DateTime       @updatedAt

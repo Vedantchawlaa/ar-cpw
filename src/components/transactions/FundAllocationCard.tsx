@@ -10,6 +10,15 @@ import { EXPENSE_CATEGORIES } from "@/lib/transaction-import";
 import type { AllocationSummary, BucketAllocation, FundBucketConfig } from "@/lib/fund-allocation";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/Dialog";
 import { getBucketTransactions, saveFundBuckets, setFundTransfer, type BucketDetailResult } from "@/lib/actions/fund-allocation-actions";
+import { DEFAULT_BUCKET_PERIOD, bucketPeriodLabel, normalizeBucketPeriod, parseSpan, periodLabel } from "@/lib/transaction-period";
+
+const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const isMonthly = (b: { period?: string }) => normalizeBucketPeriod(b.period) === DEFAULT_BUCKET_PERIOD;
+/** "2 Sep - 30 Nov 2026" for a bucket's own period. */
+const bucketDates = (b: { from?: string; to?: string }) => (b.from && b.to ? periodLabel({ kind: "window", from: b.from, to: b.to, span: null }) : "");
+
+/** Ready-made periods in the editor; anything else is "Custom". */
+const PERIOD_PRESETS = ["1m", "7d", "15d", "30d", "60d", "90d", "3m", "6m", "12m"];
 
 interface Props {
     summary: AllocationSummary;
@@ -84,6 +93,8 @@ function BucketTile({ bucket: b, month, year }: { bucket: BucketAllocation; mont
         });
     };
 
+    // Amount marked as moved in the month being viewed (the whole `moved` for monthly buckets)
+    const markedHere = b.movedThisMonth ?? b.moved;
     const width = Math.min(100, Number.isFinite(b.usedRatio) ? b.usedRatio * 100 : 100);
     const usedLabel = b.kind === "SAVE" ? "Moved" : "Spent";
     const fullyMoved = b.toMove === 0 && b.moved > 0;
@@ -114,6 +125,12 @@ function BucketTile({ bucket: b, month, year }: { bucket: BucketAllocation; mont
                 </div>
                 <p className="text-sm font-bold text-slate-900">₹{formatCurrency(b.allocated)}</p>
             </div>
+            {!isMonthly(b) && (
+                <p className="rounded bg-indigo-50 px-1.5 py-1 text-[11px] leading-tight text-indigo-700" title={`${b.percent}% of income from ${bucketDates(b)}`}>
+                    <span className="font-semibold">{bucketPeriodLabel(b.period ?? DEFAULT_BUCKET_PERIOD)}</span> · {bucketDates(b)}
+                    {b.income !== undefined && <span className="block text-indigo-500">{b.percent}% of ₹{formatCurrency(b.income)} income</span>}
+                </p>
+            )}
 
             <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
                 <div className={cn("h-full rounded-full transition-all", STATUS_BAR[b.status])} style={{ width: `${width}%` }} />
@@ -153,20 +170,24 @@ function BucketTile({ bucket: b, month, year }: { bucket: BucketAllocation; mont
                         </form>
                     ) : (
                         <div className="flex flex-wrap gap-1">
+                            {/* Marks are saved per month: these buttons change only the selected month's amount */}
                             {b.toMove > 0 && (
-                                <Button size="sm" className="h-7 text-xs" disabled={pending} onClick={() => save(b.moved + b.toMove)}>
+                                <Button size="sm" className="h-7 text-xs" disabled={pending} onClick={() => save(markedHere + b.toMove)}>
                                     <Check className="mr-1 h-3 w-3" /> Mark ₹{formatCurrency(b.toMove)} moved
                                 </Button>
                             )}
-                            <Button size="sm" variant="outline" className="h-7 text-xs" disabled={pending} onClick={() => { setAmount(b.moved ? String(b.moved) : ""); setEditingAmount(true); }}>
-                                {b.moved ? "Edit amount" : "Other amount"}
+                            <Button size="sm" variant="outline" className="h-7 text-xs" disabled={pending} onClick={() => { setAmount(markedHere ? String(markedHere) : ""); setEditingAmount(true); }}>
+                                {markedHere ? "Edit amount" : "Other amount"}
                             </Button>
-                            {b.moved > 0 && (
+                            {markedHere > 0 && (
                                 <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={pending} onClick={() => save(null)}>
                                     <Undo2 className="mr-1 h-3 w-3" /> Undo
                                 </Button>
                             )}
                         </div>
+                    )}
+                    {!isMonthly(b) && markedHere > 0 && !editingAmount && (
+                        <p className="mt-1 text-[11px] text-slate-500">₹{formatCurrency(markedHere)} of it marked in {MONTH_SHORT[month]} {year}</p>
                     )}
                 </div>
             )}
@@ -185,7 +206,10 @@ function BucketDetailDialog({ bucket: b, bucketId, month, year, onClose }: { buc
         return () => { live = false; };
     }, [bucketId, month, year]);
 
-    const monthName = new Date(year, month, 1).toLocaleString("en-IN", { month: "long", year: "numeric" });
+    const monthName = isMonthly(b)
+        ? new Date(year, month, 1).toLocaleString("en-IN", { month: "long", year: "numeric" })
+        : `${bucketPeriodLabel(b.period ?? DEFAULT_BUCKET_PERIOD)} (${bucketDates(b)})`;
+    const inPeriod = isMonthly(b) ? "this month" : "in this period";
 
     return (
         <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
@@ -193,7 +217,7 @@ function BucketDetailDialog({ bucket: b, bucketId, month, year, onClose }: { buc
                 <DialogHeader>
                     <DialogTitle>{b.name} · {monthName}</DialogTitle>
                     <DialogDescription>
-                        {b.percent}% of revenue = ₹{formatCurrency(b.allocated)}
+                        {b.percent}% of {b.income !== undefined ? `₹${formatCurrency(b.income)} ` : ""}revenue = ₹{formatCurrency(b.allocated)}
                         {b.categories.length > 0 && <> · counts {b.categories.join(", ")}</>}
                     </DialogDescription>
                 </DialogHeader>
@@ -210,7 +234,7 @@ function BucketDetailDialog({ bucket: b, bucketId, month, year, onClose }: { buc
                                     {b.kind === "SAVE" ? "Moved by transactions" : "Spent"} · {data.spent.length} transaction{data.spent.length === 1 ? "" : "s"} · ₹{formatCurrency(data.spent.reduce((s, t) => s + t.amount, 0))}
                                 </p>
                                 {data.spent.length === 0 ? (
-                                    <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-500">No expenses in these categories this month.</p>
+                                    <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-500">No expenses in these categories {inPeriod}.</p>
                                 ) : (
                                     <div className="max-h-80 divide-y overflow-y-auto rounded-md border">
                                         {data.spent.map((t) => (
@@ -218,7 +242,7 @@ function BucketDetailDialog({ bucket: b, bucketId, month, year, onClose }: { buc
                                                 <div className="min-w-0">
                                                     <p className="truncate font-medium text-slate-900">{t.description || t.category}</p>
                                                     <p className="text-xs text-slate-500">
-                                                        {new Date(t.date).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} · {t.category}
+                                                        {new Date(t.date).toLocaleDateString("en-IN", isMonthly(b) ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" })} · {t.category}
                                                     </p>
                                                 </div>
                                                 <span className="shrink-0 font-semibold text-red-600">₹{formatCurrency(t.amount)}</span>
@@ -230,15 +254,19 @@ function BucketDetailDialog({ bucket: b, bucketId, month, year, onClose }: { buc
                         )}
                         <div>
                             <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">{b.kind === "SAVE" ? "Marked as moved" : "Moved to account"}</p>
-                            {data.moved ? (
-                                <div className="flex justify-between rounded-md border px-3 py-2 text-sm">
-                                    <span className="text-slate-500">
-                                        Marked on {new Date(data.moved.updatedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
-                                    </span>
-                                    <span className="font-semibold text-emerald-600">₹{formatCurrency(data.moved.amount)}</span>
+                            {data.moved.length > 0 ? (
+                                <div className="divide-y rounded-md border">
+                                    {data.moved.map((m) => (
+                                        <div key={`${m.year}-${m.month}`} className="flex justify-between px-3 py-2 text-sm">
+                                            <span className="text-slate-500">
+                                                {MONTH_SHORT[m.month]} {m.year} · marked on {new Date(m.updatedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                                            </span>
+                                            <span className="font-semibold text-emerald-600">₹{formatCurrency(m.amount)}</span>
+                                        </div>
+                                    ))}
                                 </div>
                             ) : (
-                                <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-500">Nothing marked as moved yet.</p>
+                                <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-500">Nothing marked as moved {inPeriod} yet.</p>
                             )}
                         </div>
                     </div>
@@ -255,8 +283,11 @@ function BucketDetailDialog({ bucket: b, bucketId, month, year, onClose }: { buc
 function BucketEditor({ buckets, onDone }: { buckets: BucketAllocation[]; onDone: () => void }) {
     const [pending, startTransition] = useTransition();
     const [error, setError] = useState<string | null>(null);
-    const [rows, setRows] = useState<(FundBucketConfig & { percentText: string })[]>(
-        buckets.map((b) => ({ id: b.id, name: b.name, percent: b.percent, percentText: String(b.percent), kind: b.kind, categories: [...b.categories] })),
+    const [rows, setRows] = useState<(FundBucketConfig & { percentText: string; period: string; customPeriod: boolean })[]>(
+        buckets.map((b) => {
+            const period = normalizeBucketPeriod(b.period);
+            return { id: b.id, name: b.name, percent: b.percent, percentText: String(b.percent), kind: b.kind, categories: [...b.categories], period, customPeriod: !PERIOD_PRESETS.includes(period) };
+        }),
     );
 
     const allCategories = [...new Set([...EXPENSE_CATEGORIES, ...rows.flatMap((r) => r.categories)])];
@@ -277,7 +308,9 @@ function BucketEditor({ buckets, onDone }: { buckets: BucketAllocation[]; onDone
     const submit = () => {
         setError(null);
         startTransition(async () => {
-            const res = await saveFundBuckets(rows.map(({ percentText, ...r }) => ({ ...r, percent: Number(percentText) })));
+            const bad = rows.find((r) => !parseSpan(r.period));
+            if (bad) return setError(`"${bad.name || "A bucket"}" needs a valid period.`);
+            const res = await saveFundBuckets(rows.map((r) => ({ id: r.id, name: r.name, kind: r.kind, categories: r.categories, period: r.period, percent: Number(r.percentText) })));
             if (!res.ok) setError(res.error);
             else onDone();
         });
@@ -301,6 +334,11 @@ function BucketEditor({ buckets, onDone }: { buckets: BucketAllocation[]; onDone
                             <option value="SPEND">Spending (track expenses)</option>
                             <option value="SAVE">Move to account (transfers / linked expenses)</option>
                         </select>
+                        <PeriodPicker
+                            period={r.period}
+                            custom={r.customPeriod}
+                            onChange={(period, customPeriod) => update(i, { period, customPeriod })}
+                        />
                         <Button variant="ghost" size="sm" className="h-9 px-2 text-red-600" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))} title="Remove bucket">
                             <Trash2 className="h-4 w-4" />
                         </Button>
@@ -338,20 +376,66 @@ function BucketEditor({ buckets, onDone }: { buckets: BucketAllocation[]; onDone
             ))}
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <Button variant="outline" size="sm" onClick={() => setRows((rs) => [...rs, { name: "", percent: 0, percentText: "0", kind: "SPEND", categories: [] }])}>
+                <Button variant="outline" size="sm" onClick={() => setRows((rs) => [...rs, { name: "", percent: 0, percentText: "0", kind: "SPEND", categories: [], period: DEFAULT_BUCKET_PERIOD, customPeriod: false }])}>
                     <Plus className="mr-1 h-3 w-3" /> Add bucket
                 </Button>
                 <p className={cn("text-sm font-semibold", total === 100 ? "text-emerald-600" : "text-red-600")}>
                     Total: {total}% {total !== 100 && `(must be 100%)`}
                 </p>
             </div>
-            <p className="text-xs text-muted-foreground">Removing a bucket also deletes its record of money moved.</p>
+            <p className="text-xs text-muted-foreground">
+                <b>Period</b>: how far back a bucket looks, e.g. Salary over 30 days, SIP over 90 days. It ends with the month you are viewing
+                (or today, for day periods in the current month). The bucket&apos;s % is taken of the income in its own period, and its spending is counted over the same days.
+                Removing a bucket also deletes its record of money moved.
+            </p>
 
             {error && <p className="text-sm text-red-600">{error}</p>}
             <div className="flex justify-end gap-2">
                 <Button variant="ghost" onClick={onDone} disabled={pending}>Cancel</Button>
                 <Button onClick={submit} disabled={pending || total !== 100}>{pending ? "Saving..." : "Save split"}</Button>
             </div>
+        </div>
+    );
+}
+
+/** Period for one bucket: a preset, or "Custom" with any number of days or months. */
+function PeriodPicker({ period, custom, onChange }: { period: string; custom: boolean; onChange: (period: string, custom: boolean) => void }) {
+    const span = parseSpan(period);
+    const n = span ? span.n : 1;
+    const unit = span?.unit === "d" ? "d" : "m";
+    return (
+        <div className="flex items-center gap-1" title="How far back this bucket looks">
+            <select
+                value={custom ? "custom" : period}
+                onChange={(e) => (e.target.value === "custom" ? onChange(period, true) : onChange(e.target.value, false))}
+                className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                aria-label="Period"
+            >
+                {PERIOD_PRESETS.map((p) => (
+                    <option key={p} value={p}>{p === DEFAULT_BUCKET_PERIOD ? "Period: this month" : bucketPeriodLabel(p)}</option>
+                ))}
+                <option value="custom">Custom…</option>
+            </select>
+            {custom && (
+                <>
+                    <Input
+                        type="number"
+                        min={1}
+                        max={unit === "d" ? 3650 : 120}
+                        value={n}
+                        onChange={(e) => {
+                            const v = Math.max(1, Math.min(unit === "d" ? 3650 : 120, parseInt(e.target.value, 10) || 1));
+                            onChange(`${v}${unit}`, true);
+                        }}
+                        className="h-9 w-20"
+                        aria-label="How many"
+                    />
+                    <select value={unit} onChange={(e) => onChange(`${n}${e.target.value}`, true)} className="h-9 rounded-md border border-input bg-background px-2 text-sm" aria-label="Unit">
+                        <option value="d">days</option>
+                        <option value="m">months</option>
+                    </select>
+                </>
+            )}
         </div>
     );
 }
