@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import type { StaffMember } from "@/lib/actions/staff-actions";
 import { PaymentDialog } from "./PaymentDialog";
+import { AttendanceCalendarButton } from "./AttendanceCalendarButton";
 import { formatMinutes, monthKey, shiftMonth, type SalarySummary } from "@/lib/staff-attendance";
 
 export function formatRupees(amount: number) {
@@ -56,7 +57,8 @@ export function SalarySheet({ year, month, date, today, rows }: SalarySheetProps
                     <CardTitle className="text-lg flex items-center gap-2">
                         <IndianRupee className="h-5 w-5 text-slate-500" /> Salary sheet
                     </CardTitle>
-                    <div className="flex items-center gap-1">
+                    <div className="flex flex-wrap items-center gap-1">
+                        <AttendanceCalendarButton year={year} month={month} label="All staff calendar" />
                         <Link href={`/attendance?date=${date}&month=${monthKey(prev.year, prev.month)}`}>
                             <Button variant="ghost" size="icon" aria-label="Previous month"><ChevronLeft className="h-4 w-4" /></Button>
                         </Link>
@@ -127,6 +129,7 @@ export function SalarySheet({ year, month, date, today, rows }: SalarySheetProps
                                         <td className="px-3 py-3 text-right tabular-nums font-medium whitespace-nowrap"><BalanceText balance={balance} /></td>
                                         <td className="px-4 py-2">
                                             <div className="flex justify-end gap-2">
+                                                <AttendanceCalendarButton year={year} month={month} staffId={staff.id} staffName={staff.name} iconOnly />
                                                 <PaymentDialog type="PAYMENT" size="sm" staffId={staff.id} staffName={staff.name} year={year} month={month} monthName={monthName} balance={balance} today={today} />
                                                 <PaymentDialog type="BONUS" size="sm" staffId={staff.id} staffName={staff.name} year={year} month={month} monthName={monthName} balance={balance} today={today} />
                                             </div>

@@ -42,7 +42,8 @@
       "Bash(git diff *)",
       "Bash(node -e \"console.log\\(typeof require\\('react'\\).cache\\)\")",
       "Bash(pkill -f \"scratchpad/pg/server.mjs\")",
-      "Bash(git stash *)"
+      "Bash(git stash *)",
+      "Bash(grep -E \"^tsx$\")"
     ],
     "additionalDirectories": [
       "/Users/tushr/ar-cpw/src/app/(protected)/leads/[id]"

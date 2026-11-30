@@ -5,6 +5,7 @@
 import type { ClientFileData } from "@/lib/actions/client-file-actions";
 import { CURTAIN_HEIGHT_DEDUCTION, buildJobSummary, trackTotalsByProduct, type JobSummary } from "@/lib/client-file";
 import { drawTrackCuttingPlan } from "@/lib/track-cutting-pdf";
+import { loadPdfLogo } from "@/lib/pdf-logo";
 
 const M = 15; // page margin, mm
 const PAGE_W = 210;
@@ -13,32 +14,12 @@ const BLUE: [number, number, number] = [41, 128, 185];
 const DARK: [number, number, number] = [30, 41, 59];
 const GREY: [number, number, number] = [100, 116, 139];
 
-type Logo = { base64: string; w: number; h: number } | null;
 
 const d = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "-");
 const inches = (n: number) => `${parseFloat(n.toFixed(2))}"`;
 // Helvetica cannot draw these; swap them for plain equivalents
 const safe = (s: string) => s.replace(/₹/g, "Rs.").replace(/×/g, "x").replace(/[–—]/g, "-").replace(/[“”]/g, '"').replace(/[‘’]/g, "'");
 
-async function loadLogo(): Promise<Logo> {
-    try {
-        const blob = await (await fetch("/logo.png")).blob();
-        const base64: string = await new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onloadend = () => resolve(reader.result as string);
-            reader.onerror = reject;
-            reader.readAsDataURL(blob);
-        });
-        return await new Promise((resolve) => {
-            const img = new Image();
-            img.onload = () => resolve({ base64, w: 12 * (img.width / img.height), h: 12 });
-            img.onerror = () => resolve(null);
-            img.src = base64;
-        });
-    } catch {
-        return null;
-    }
-}
 
 type Photo = { label: string; data: string; w: number; h: number } | null;
 
@@ -80,7 +61,7 @@ export async function downloadClientFilePdf(file: ClientFileData) {
     const autotableModule = await import("jspdf-autotable");
     const autoTable = autotableModule.autoTable ?? autotableModule.default;
     const measurementPhotos = file.measurement?.photos || [];
-    const [logo, photos] = await Promise.all([loadLogo(), Promise.all(measurementPhotos.map((p) => loadPhoto(p.url, p.label)))]);
+    const [logo, photos] = await Promise.all([loadPdfLogo(),Promise.all(measurementPhotos.map((p) => loadPhoto(p.url, p.label)))]);
     const doc = new jsPDF({ unit: "mm", format: "a4" });
     const job = buildJobSummary(file.measurement?.data);
     const name = (id?: string | null) => (id && file.productNames[id]) || "";

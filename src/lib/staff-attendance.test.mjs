@@ -177,3 +177,16 @@ test("pay till date: unmarked weekdays count as present, Sundays are the paid we
     assert.equal(joined.netSalary, 6000);
     assert.equal(calculateMonthlySalary(12000, 2026, 12, [], { countTo: "2026-11-02" }).netToDate, 0);
 });
+
+test("calendar day kind matches the salary rules", async () => {
+    const { calendarDayKind } = await import("./staff-attendance.ts");
+    const opts = { joinedAt: "2026-09-03", today: "2026-09-20" };
+    assert.equal(calendarDayKind("2026-09-02", undefined, opts), "NOT_JOINED");
+    assert.equal(calendarDayKind("2026-09-04", undefined, opts), "PRESENT_UNMARKED"); // Friday, no entry
+    assert.equal(calendarDayKind("2026-09-06", undefined, opts), "SUNDAY_OFF");
+    assert.equal(calendarDayKind("2026-09-06", { status: "PRESENT" }, opts), "PRESENT"); // worked on Sunday
+    assert.equal(calendarDayKind("2026-09-08", { status: "LEAVE" }, opts), "LEAVE");
+    assert.equal(calendarDayKind("2026-09-09", { status: "HALF_DAY" }, opts), "HALF_DAY");
+    assert.equal(calendarDayKind("2026-09-25", undefined, opts), "UPCOMING");
+    assert.equal(calendarDayKind("2026-09-25", { status: "COMPANY_LEAVE" }, opts), "COMPANY_LEAVE"); // planned holiday
+});

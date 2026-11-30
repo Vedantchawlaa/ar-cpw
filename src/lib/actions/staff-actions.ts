@@ -409,3 +409,40 @@ export async function getStaffMonth(staffId: string, year: number, month: number
         ...salaryBalance(summary.netSalary, staff.payments, summary.netToDate),
     };
 }
+
+/**
+ * Data for the downloadable attendance calendar: every staff member employed in the
+ * month (same list as the salary sheet), or just one when `staffId` is given.
+ */
+export async function getAttendanceCalendar(year: number, month: number, staffId?: string) {
+    if (!await isAdminUser()) return null;
+    if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) return null;
+    const start = new Date(Date.UTC(year, month - 1, 1));
+    const end = new Date(Date.UTC(year, month, 0));
+    const today = businessNow().date;
+
+    const staff = await db.staff.findMany({
+        where: staffId
+            ? { id: staffId }
+            : {
+                joinedAt: { lte: end },
+                OR: [{ active: true }, { attendance: { some: { date: { gte: start, lte: end } } } }],
+            },
+        include: { attendance: { where: { date: { gte: start, lte: end } }, orderBy: { date: "asc" } } },
+        orderBy: { name: "asc" },
+    });
+
+    return {
+        year,
+        month,
+        today,
+        staff: staff.map(s => {
+            const member = serializeStaff(s);
+            const records = s.attendance.map(serializeRecord);
+            const summary = calculateMonthlySalary(s.monthlySalary, year, month, records, countRange(member.joinedAt, year, month, today), overtimeSettings(member));
+            return { staff: member, records, summary };
+        }),
+    };
+}
+
+export type AttendanceCalendarData = NonNullable<Awaited<ReturnType<typeof getAttendanceCalendar>>>;

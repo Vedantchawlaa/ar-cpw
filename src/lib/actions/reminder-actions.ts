@@ -128,31 +128,32 @@ export async function getReminderCount() {
         const threeDaysFromNow = new Date(today);
         threeDaysFromNow.setDate(today.getDate() + 3);
 
-        const upcomingReminders = await (db as any).lead.count({
-            where: {
-                nextContactDate: {
-                    gte: today,
-                    lte: threeDaysFromNow
+        // Shown on every page (header + sidebar), so the three counts run in parallel
+        const [upcomingReminders, lowStock, deadlineCount] = await Promise.all([
+            (db as any).lead.count({
+                where: {
+                    nextContactDate: {
+                        gte: today,
+                        lte: threeDaysFromNow
+                    }
                 }
-            }
-        });
-
-        const lowStockCount = (await lowStockProducts()).length;
-
-        // Get deadline count (today)
-        const deadlineCount = await (db as any).quotation.count({
-            where: {
-                deadline: {
-                    gte: today,
-                    lte: new Date(today.getTime() + 24 * 60 * 60 * 1000 - 1)
-                },
-                status: {
-                    not: "COMPLETED"
+            }),
+            lowStockProducts(),
+            // Deadlines due today
+            (db as any).quotation.count({
+                where: {
+                    deadline: {
+                        gte: today,
+                        lte: new Date(today.getTime() + 24 * 60 * 60 * 1000 - 1)
+                    },
+                    status: {
+                        not: "COMPLETED"
+                    }
                 }
-            }
-        });
+            }),
+        ]);
 
-        return upcomingReminders + lowStockCount + deadlineCount;
+        return upcomingReminders + lowStock.length + deadlineCount;
     } catch (error) {
         console.error("Failed to get reminder count:", error);
         return 0;

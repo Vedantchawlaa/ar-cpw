@@ -9,7 +9,8 @@ import { DailyBalanceCheck } from "@/components/transactions/DailyBalanceCheck";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 // @ts-ignore
 import { TrendingUp, TrendingDown, DollarSign, ListFilter } from "lucide-react";
-import { MonthFilter } from "@/components/transactions/MonthFilter";
+import { PeriodFilter } from "@/components/transactions/PeriodFilter";
+import { periodDateFilter, periodLabel, readPeriod } from "@/lib/transaction-period";
 import { ExpensePieChart } from "@/components/transactions/ExpensePieChart";
 import { TransactionSearch } from "@/components/transactions/TransactionSearch";
 import { SyncButton } from "@/components/transactions/SyncButton";
@@ -25,63 +26,28 @@ export default async function TransactionsPage(props: {
 }) {
     const searchParams = await props.searchParams;
     const search = searchParams.search as string;
-    const range = (searchParams.range as string) || "month";
-    const month = searchParams.month as string;
-    const year = searchParams.year as string;
-    const from = searchParams.from as string;
-    const to = searchParams.to as string;
+    // Period: one month (default), any window of days/months, or all time
+    const today = businessNow().date;
+    const period = readPeriod(searchParams, today);
+    const range = period.kind;
+    const dateFilter = periodDateFilter(period);
 
-    // Calculate date filter
-    let dateFilter: any = {};
-    const now = new Date();
+    const selectedMonth = period.kind === "month" ? period.month : Number(today.slice(5, 7)) - 1;
+    const selectedYear = period.kind === "month" ? period.year : Number(today.slice(0, 4));
 
-    if (range === "month") {
-        const selectedMonth = month ? parseInt(month) : now.getMonth();
-        const selectedYear = year ? parseInt(year) : now.getFullYear();
-
-        const startDate = new Date(selectedYear, selectedMonth, 1);
-        const endDate = new Date(selectedYear, selectedMonth + 1, 0, 23, 59, 59, 999);
-
-        dateFilter = {
-            gte: startDate,
-            lte: endDate,
-        };
-    } else if (range !== "all") {
-        let startDate = new Date();
-        if (range === "24h") startDate.setHours(now.getHours() - 24);
-        else if (range === "48h") startDate.setHours(now.getHours() - 48);
-        else if (range === "7d") startDate.setDate(now.getDate() - 7);
-        else if (range === "14d") startDate.setDate(now.getDate() - 14);
-        else if (range === "1mo") startDate.setMonth(now.getMonth() - 1);
-        else if (range === "custom" && from) {
-            startDate = new Date(from);
-            startDate.setHours(0, 0, 0, 0);
-        }
-
-        dateFilter = {
-            gte: startDate,
-        };
-
-        if (range === "custom" && to) {
-            const endDate = new Date(to);
-            endDate.setHours(23, 59, 59, 999);
-            dateFilter.lte = endDate;
-        }
-    }
-
-    const stats = await getPnLStats(dateFilter, search);
-    const allTransactions = await getTransactions(500, dateFilter, search);
+    // Independent loads, run in parallel (each is a round trip to the database)
+    const [stats, allTransactions, monthlyBalance, fundAllocation, balanceChecks] = await Promise.all([
+        getPnLStats(dateFilter, search),
+        getTransactions(500, dateFilter, search),
+        // Monthly balance for the reconciliation widget
+        range === "month" ? getMonthlyBalance(selectedMonth, selectedYear) : null,
+        // Fund allocation works per calendar month, ignoring the search box
+        range === "month" ? getFundAllocation(selectedMonth, selectedYear) : null,
+        // Daily bank + cash check
+        getBalanceCheckHistory(14),
+    ]);
     const displayTransactions = allTransactions.slice(0, 6);
 
-    // Load monthly balance for reconciliation widget
-    const selectedMonth = month ? parseInt(month) : now.getMonth();
-    const selectedYear = year ? parseInt(year) : now.getFullYear();
-    const monthlyBalance = range === "month" ? await getMonthlyBalance(selectedMonth, selectedYear) : null;
-    // Fund allocation works per calendar month, ignoring the search box
-    const fundAllocation = range === "month" ? await getFundAllocation(selectedMonth, selectedYear) : null;
-
-    // Daily bank + cash check
-    const balanceChecks = await getBalanceCheckHistory(14);
     const todayCheck = balanceChecks[0]?.day === businessNow().date ? balanceChecks[0] : null;
     // The daily check that set this month's Actual Cash in Hand (its bank + cash), if any
     const monthKey = `${selectedYear}-${String(selectedMonth + 1).padStart(2, "0")}`;
@@ -101,12 +67,8 @@ export default async function TransactionsPage(props: {
     }));
 
     // Dynamic Labels based on filter
-    const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-    const currentViewLabel = range === "month"
-        ? `${monthNames[month ? parseInt(month) : now.getMonth()]} ${year ? year : now.getFullYear()}`
-        : range === "all" ? "All Time" : "Filtered View";
-
-    const subTextLabel = range === "month" ? "This month's performance" : "Performance for selected period";
+    const currentViewLabel = periodLabel(period, today);
+    const subTextLabel = range === "month" ? "This month's performance" : range === "all" ? "All-time performance" : `Performance for ${currentViewLabel}`;
 
     return (
         <div className="flex flex-col gap-8 p-6">
@@ -120,7 +82,7 @@ export default async function TransactionsPage(props: {
                 </div>
                 <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                     <TransactionSearch />
-                    <MonthFilter />
+                    <PeriodFilter />
                     <ImportTransactions />
                     <SyncButton />
                 </div>

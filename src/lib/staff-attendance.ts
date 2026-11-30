@@ -248,6 +248,36 @@ export function calculateMonthlySalary(
     };
 }
 
+/** What one calendar day was for a staff member, by the same rules as `calculateMonthlySalary`. */
+export type CalendarDayKind =
+    | "PRESENT" // marked present
+    | "PRESENT_UNMARKED" // weekday with no entry: counts as present
+    | "HALF_DAY"
+    | "LEAVE" // absent, salary deducted
+    | "COMPANY_LEAVE" // holiday given by the company, paid
+    | "SUNDAY_OFF" // unmarked Sunday, the weekly off
+    | "NOT_JOINED" // before the joining date
+    | "UPCOMING"; // after today
+
+/** Short mark shown under the date on attendance calendars, and its full meaning. */
+export const CALENDAR_MARKS: Record<CalendarDayKind, { mark: string; meaning: string }> = {
+    PRESENT: { mark: "P", meaning: "Present" },
+    PRESENT_UNMARKED: { mark: "P", meaning: "Present" },
+    HALF_DAY: { mark: "HD", meaning: "Half day" },
+    LEAVE: { mark: "Ab", meaning: "Absent (leave, deducted)" },
+    COMPANY_LEAVE: { mark: "H", meaning: "Holiday (company leave, paid)" },
+    SUNDAY_OFF: { mark: "Off", meaning: "Sunday off" },
+    NOT_JOINED: { mark: "-", meaning: "Not joined yet" },
+    UPCOMING: { mark: "", meaning: "Upcoming" },
+};
+
+export function calendarDayKind(date: string, record: { status: string } | undefined, opts: { joinedAt: string; today: string }): CalendarDayKind {
+    if (date < opts.joinedAt) return "NOT_JOINED";
+    if (record && (ATTENDANCE_STATUSES as readonly string[]).includes(record.status)) return record.status as AttendanceStatus;
+    if (date > opts.today) return "UPCOMING";
+    return isSunday(date) ? "SUNDAY_OFF" : "PRESENT_UNMARKED";
+}
+
 export const PAYMENT_TYPES = ["PAYMENT", "BONUS"] as const;
 export type PaymentType = (typeof PAYMENT_TYPES)[number];
 

@@ -11,6 +11,8 @@ import { StaffActiveToggle } from "@/components/staff/StaffActiveToggle";
 import { BalanceText, formatRupees, monthLabel } from "@/components/staff/SalarySheet";
 import { PaymentDialog } from "@/components/staff/PaymentDialog";
 import { PaymentList } from "@/components/staff/PaymentList";
+import { AttendanceCalendarButton } from "@/components/staff/AttendanceCalendarButton";
+import { MonthCalendar } from "@/components/staff/MonthCalendar";
 
 export const dynamic = 'force-dynamic';
 
@@ -76,8 +78,7 @@ export default async function StaffDetailPage({ params, searchParams }: PageProp
                 <span className="text-lg font-semibold w-44 text-center">{monthName}</span>
                 <Link href={`/attendance/${id}?month=${monthKey(next.year, next.month)}`}>
                     <Button variant="ghost" size="icon" aria-label="Next month"><ChevronRight className="h-4 w-4" /></Button>
-                </Link>
-            </div>
+                </Link>            </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_2fr]">
                 <Card>
@@ -115,6 +116,16 @@ export default async function StaffDetailPage({ params, searchParams }: PageProp
                     ))}
                 </div>
             </div>
+
+            <Card className="overflow-hidden">
+                <CardHeader className="bg-slate-50 border-b py-3 px-5 flex-row items-center justify-between space-y-0 gap-2 flex-wrap">
+                    <CardTitle className="text-base">Attendance calendar · {monthName}</CardTitle>
+                    <AttendanceCalendarButton year={year} month={month} staffId={staff.id} label="Download PDF" />
+                </CardHeader>
+                <CardContent className="p-3 sm:p-5">
+                    <MonthCalendar year={year} month={month} records={records} joinedAt={staff.joinedAt} today={today} />
+                </CardContent>
+            </Card>
 
             <Card className="overflow-hidden">
                 <CardHeader className="bg-slate-50 border-b py-3 px-5 flex-row items-center justify-between space-y-0 gap-2 flex-wrap">
