@@ -28,6 +28,12 @@ export interface AttendanceDay {
     status: string;
     punchIn?: string | null; // HH:mm
     punchOut?: string | null; // HH:mm
+    note?: string | null;
+}
+
+/** Remounts an AttendanceRow when the saved record changes, so its form fields reset to the new values. */
+export function attendanceRowKey(keyPrefix: string, record: AttendanceDay | null): string {
+    return [keyPrefix, record?.date, record?.status, record?.punchIn, record?.punchOut, record?.note].join("|");
 }
 
 export interface SalarySummary {
@@ -186,13 +192,16 @@ export function calculateMonthlySalary(
     year: number,
     month: number,
     records: AttendanceDay[],
-    range?: { countFrom?: string; countTo?: string; joinedAt?: string },
+    range?: { countFrom?: string; countTo?: string; joinedAt?: string; terminatedAt?: string | null },
     overtime?: OvertimeSettings
 ): SalarySummary {
     const totalDays = daysInMonth(year, month);
     const perDay = monthlySalary / totalDays;
     const keys = monthDateKeys(year, month);
-    const employedKeys = range?.joinedAt ? keys.filter(k => k >= range.joinedAt!) : keys;
+    const employedKeys = keys.filter(k =>
+        (!range?.joinedAt || k >= range.joinedAt) &&
+        (!range?.terminatedAt || k <= range.terminatedAt)
+    );
     const byDate = new Map(records.filter(r => employedKeys.includes(r.date)).map(r => [r.date, r]));
 
     let present = 0, halfDays = 0, leaves = 0, companyLeaves = 0, deductedDays = 0, worked = 0, otMinutes = 0, sundaysWorked = 0;
@@ -257,6 +266,7 @@ export type CalendarDayKind =
     | "COMPANY_LEAVE" // holiday given by the company, paid
     | "SUNDAY_OFF" // unmarked Sunday, the weekly off
     | "NOT_JOINED" // before the joining date
+    | "EXITED" // after the last working / termination date
     | "UPCOMING"; // after today
 
 /** Short mark shown under the date on attendance calendars, and its full meaning. */
@@ -268,11 +278,17 @@ export const CALENDAR_MARKS: Record<CalendarDayKind, { mark: string; meaning: st
     COMPANY_LEAVE: { mark: "H", meaning: "Holiday (company leave, paid)" },
     SUNDAY_OFF: { mark: "Off", meaning: "Sunday off" },
     NOT_JOINED: { mark: "-", meaning: "Not joined yet" },
+    EXITED: { mark: "-", meaning: "Exited" },
     UPCOMING: { mark: "", meaning: "Upcoming" },
 };
 
-export function calendarDayKind(date: string, record: { status: string } | undefined, opts: { joinedAt: string; today: string }): CalendarDayKind {
+export function calendarDayKind(
+    date: string,
+    record: { status: string } | undefined,
+    opts: { joinedAt: string; today: string; terminatedAt?: string | null }
+): CalendarDayKind {
     if (date < opts.joinedAt) return "NOT_JOINED";
+    if (opts.terminatedAt && date > opts.terminatedAt) return "EXITED";
     if (record && (ATTENDANCE_STATUSES as readonly string[]).includes(record.status)) return record.status as AttendanceStatus;
     if (date > opts.today) return "UPCOMING";
     return isSunday(date) ? "SUNDAY_OFF" : "PRESENT_UNMARKED";

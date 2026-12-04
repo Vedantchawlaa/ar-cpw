@@ -12,7 +12,7 @@ export const authConfig = {
 
             const p = nextUrl.pathname;
             const under = (base: string) => p === base || p.startsWith(base + "/");
-            const isOnAdminRoute = nextUrl.pathname.startsWith("/dashboard") || under("/sales") || nextUrl.pathname.startsWith("/staff") || nextUrl.pathname.startsWith("/attendance");
+            const isOnAdminRoute = nextUrl.pathname.startsWith("/dashboard") || under("/sales") || nextUrl.pathname.startsWith("/staff") || nextUrl.pathname.startsWith("/attendance") || under("/hr");
             const isOnProtectedRoute = isOnAdminRoute || nextUrl.pathname.startsWith("/leads") || nextUrl.pathname.startsWith("/quotations") || nextUrl.pathname.startsWith("/reminders") || nextUrl.pathname.startsWith("/planner") || nextUrl.pathname.startsWith("/products") || under("/sales-funnel");
 
             if (isOnAdminRoute) {

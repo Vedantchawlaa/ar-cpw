@@ -25,6 +25,7 @@ const KIND_STYLE: Record<CalendarDayKind, { fill: RGB; text: RGB }> = {
     COMPANY_LEAVE: { fill: [191, 219, 254], text: [29, 78, 216] },
     SUNDAY_OFF: { fill: [226, 232, 240], text: [100, 116, 139] },
     NOT_JOINED: { fill: [248, 250, 252], text: [148, 163, 184] },
+    EXITED: { fill: [248, 250, 252], text: [148, 163, 184] },
     UPCOMING: { fill: [255, 255, 255], text: [148, 163, 184] },
 };
 const LEGEND_TEXT: Partial<Record<CalendarDayKind, string>> = {
@@ -171,7 +172,7 @@ export async function downloadAttendanceCalendarPdf(data: AttendanceCalendarData
             const x = M + (slot % 7) * CELL_W;
             const y = GRID_TOP + Math.floor(slot / 7) * CELL_H;
             const record = byDate.get(date);
-            const kind = calendarDayKind(date, record, { joinedAt: p.staff.joinedAt, today: data.today });
+            const kind = calendarDayKind(date, record, { joinedAt: p.staff.joinedAt, terminatedAt: p.staff.terminatedAt, today: data.today });
             const style = KIND_STYLE[kind];
             doc.setFillColor(...style.fill);
             doc.setDrawColor(...LINE);

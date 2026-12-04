@@ -4,7 +4,7 @@ import React, { Fragment, useState } from "react";
 import { SalesFunnelNav } from "./SalesFunnelNav";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, Bell, LayoutDashboard, Users, FileText, Package, ShoppingBag, DollarSign, Settings, Smartphone, Ruler, Store, Clock, UserCog, NotebookPen } from "lucide-react";
+import { Menu, X, Bell, LayoutDashboard, Users, FileText, Package, ShoppingBag, DollarSign, Settings, Smartphone, Ruler, Store, Clock, UserCog, NotebookPen, Briefcase } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 
@@ -89,6 +89,12 @@ export function MobileNav({ role, userName, reminderCount = 0 }: MobileNavProps)
             href: "/settings/users",
             icon: Users,
             label: "Team",
+            adminOnly: true,
+        },
+        {
+            href: "/hr",
+            icon: Briefcase,
+            label: "HR Portal",
             adminOnly: true,
         },
         {

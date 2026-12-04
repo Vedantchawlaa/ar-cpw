@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Clock, UserCog } from "lucide-react";
+import { Briefcase, Clock, UserCog } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { getAllStaff } from "@/lib/actions/staff-actions";
 import { businessNow } from "@/lib/staff-attendance";
@@ -26,7 +26,10 @@ export default async function StaffPage() {
                         </p>
                     </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                    <Link href="/hr">
+                        <Button variant="outline" className="gap-2"><Briefcase className="h-4 w-4" /> HR Portal</Button>
+                    </Link>
                     <Link href="/attendance">
                         <Button variant="outline" className="gap-2"><Clock className="h-4 w-4" /> Attendance</Button>
                     </Link>

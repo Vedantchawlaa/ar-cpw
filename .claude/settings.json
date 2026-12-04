@@ -43,7 +43,13 @@
       "Bash(node -e \"console.log\\(typeof require\\('react'\\).cache\\)\")",
       "Bash(pkill -f \"scratchpad/pg/server.mjs\")",
       "Bash(git stash *)",
-      "Bash(grep -E \"^tsx$\")"
+      "Bash(grep -E \"^tsx$\")",
+      "Bash(ps -axo pid,lstart,command)",
+      "Bash(gh api *)",
+      "Bash(curl -s https://api.github.com/repos/Vedantchawlaa/ar-cpw/commits/0519801/status)",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(d.get\\('state'\\), d.get\\('message',''\\)\\); [print\\(s['context'],'|',s['state'],'|',s['description'],'|',s.get\\('target_url'\\)\\) for s in d.get\\('statuses',[]\\)]\")",
+      "Bash(curl -s \"https://api.github.com/repos/Vedantchawlaa/ar-cpw/deployments?per_page=3\")",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(d if isinstance\\(d,dict\\) else '\\\\n'.join\\(f\\\\\"{x['sha'][:7]} {x['environment']} {x['created_at']} {x['statuses_url']}\\\\\" for x in d\\)\\)\")"
     ],
     "additionalDirectories": [
       "/Users/tushr/ar-cpw/src/app/(protected)/leads/[id]"

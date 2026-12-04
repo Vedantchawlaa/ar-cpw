@@ -83,6 +83,9 @@ export function StaffTable({ rows, today }: { rows: StaffRow[]; today: string })
                                         </td>
                                         <td className="px-4 py-2">
                                             <div className="flex justify-end gap-2">
+                                                <Link href={`/hr/${staff.id}`}>
+                                                    <Button variant="outline" size="sm">HR Profile</Button>
+                                                </Link>
                                                 <StaffFormDialog staff={staff} defaultJoinedAt={today} />
                                                 <StaffActiveToggle staffId={staff.id} active={staff.active} />
                                                 <Button variant="ghost" size="sm" className="text-slate-400 hover:text-red-600"

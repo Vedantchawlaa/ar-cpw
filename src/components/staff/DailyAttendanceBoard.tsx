@@ -10,8 +10,8 @@ import { Input } from "@/components/ui/Input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/Dialog";
 import { markCompanyLeaveForAll, markPresent, type AttendanceRecord, type StaffMember } from "@/lib/actions/staff-actions";
-import { isSunday } from "@/lib/staff-attendance";
-import { AttendanceRow, attendanceRowKey } from "./AttendanceRow";
+import { attendanceRowKey, isSunday } from "@/lib/staff-attendance";
+import { AttendanceRow } from "./AttendanceRow";
 
 interface DailyAttendanceBoardProps {
     date: string;

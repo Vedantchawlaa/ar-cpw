@@ -67,7 +67,11 @@ function firstError(error: z.ZodError) {
 function revalidateStaff(staffId?: string) {
     revalidatePath("/staff");
     revalidatePath("/attendance");
-    if (staffId) revalidatePath(`/attendance/${staffId}`);
+    revalidatePath("/hr");
+    if (staffId) {
+        revalidatePath(`/attendance/${staffId}`);
+        revalidatePath(`/hr/${staffId}`);
+    }
 }
 
 export async function createStaff(input: StaffInput) {
@@ -106,7 +110,12 @@ export async function updateStaff(id: string, input: StaffInput) {
 export async function setStaffActive(id: string, active: boolean) {
     if (!await isAdminUser()) return UNAUTHORIZED;
     try {
-        await db.staff.update({ where: { id }, data: { active } });
+        await db.staff.update({
+            where: { id },
+            data: active
+                ? { active: true, status: "ACTIVE", terminatedAt: null }
+                : { active: false, status: "TERMINATED" },
+        });
         revalidateStaff(id);
         return { success: true as const };
     } catch (error) {
@@ -146,7 +155,7 @@ function serializeRecord(r: { date: Date; status: string; punchIn: string | null
     return { date: toDateKey(r.date), status: r.status, punchIn: r.punchIn, punchOut: r.punchOut, note: r.note };
 }
 
-function serializeStaff(s: { id: string; name: string; phone: string | null; designation: string | null; monthlySalary: number; shiftStart: string; shiftEnd: string; otRatePerHour: number | null; joinedAt: Date; active: boolean }) {
+function serializeStaff(s: { id: string; name: string; phone: string | null; designation: string | null; monthlySalary: number; shiftStart: string; shiftEnd: string; otRatePerHour: number | null; joinedAt: Date; terminatedAt: Date | null; status: string; active: boolean }) {
     return {
         id: s.id,
         name: s.name,
@@ -157,6 +166,8 @@ function serializeStaff(s: { id: string; name: string; phone: string | null; des
         shiftEnd: s.shiftEnd,
         otRatePerHour: s.otRatePerHour,
         joinedAt: toDateKey(s.joinedAt),
+        terminatedAt: s.terminatedAt ? toDateKey(s.terminatedAt) : null,
+        status: s.status,
         active: s.active,
     };
 }
@@ -164,12 +175,16 @@ function serializeStaff(s: { id: string; name: string; phone: string | null; des
 export type StaffMember = ReturnType<typeof serializeStaff>;
 export type AttendanceRecord = ReturnType<typeof serializeRecord>;
 
-/** Active staff who had joined by `date`, with their record for that day. */
+/** Active staff who had joined by `date` (and not yet exited), with their record for that day. */
 export async function getDailyAttendance(date: string) {
     if (!await isAdminUser() || !isValidDateKey(date)) return [];
     const day = dateKeyToDate(date);
     const staff = await db.staff.findMany({
-        where: { active: true, joinedAt: { lte: day } },
+        where: {
+            active: true,
+            joinedAt: { lte: day },
+            OR: [{ terminatedAt: null }, { terminatedAt: { gte: day } }],
+        },
         include: { attendance: { where: { date: day } } },
         orderBy: { name: "asc" },
     });
@@ -262,7 +277,14 @@ export async function markCompanyLeaveForAll(date: string, note?: string) {
     const cleanNote = note?.trim().slice(0, 200) || null;
 
     try {
-        const staff = await db.staff.findMany({ where: { active: true, joinedAt: { lte: day } }, select: { id: true } });
+        const staff = await db.staff.findMany({
+            where: {
+                active: true,
+                joinedAt: { lte: day },
+                OR: [{ terminatedAt: null }, { terminatedAt: { gte: day } }],
+            },
+            select: { id: true },
+        });
         await db.$transaction(staff.map(s => db.staffAttendance.upsert({
             where: { staffId_date: { staffId: s.id, date: day } },
             create: { staffId: s.id, date: day, status: "COMPANY_LEAVE", note: cleanNote },
@@ -284,7 +306,15 @@ export async function markPresent(staffIds: string[], date: string) {
     const day = dateKeyToDate(date);
 
     try {
-        const staff = await db.staff.findMany({ where: { id: { in: staffIds }, active: true, joinedAt: { lte: day } }, select: { id: true } });
+        const staff = await db.staff.findMany({
+            where: {
+                id: { in: staffIds },
+                active: true,
+                joinedAt: { lte: day },
+                OR: [{ terminatedAt: null }, { terminatedAt: { gte: day } }],
+            },
+            select: { id: true },
+        });
         await db.$transaction(staff.map(s => db.staffAttendance.upsert({
             where: { staffId_date: { staffId: s.id, date: day } },
             create: { staffId: s.id, date: day, status: "PRESENT" },
@@ -348,13 +378,19 @@ function overtimeSettings(s: StaffMember) {
     return { shiftStart: s.shiftStart, shiftEnd: s.shiftEnd, ratePerHour: s.otRatePerHour };
 }
 
-function countRange(joinedAt: string, year: number, month: number, today: string) {
+function countRange(joinedAt: string, year: number, month: number, today: string, terminatedAt?: string | null) {
     const first = `${monthKey(year, month)}-01`;
     const last = `${monthKey(year, month)}-${String(daysInMonth(year, month)).padStart(2, "0")}`;
-    return { countFrom: joinedAt > first ? joinedAt : first, countTo: today < last ? today : last, joinedAt };
+    const upperBound = terminatedAt && terminatedAt < last ? terminatedAt : last;
+    return {
+        countFrom: joinedAt > first ? joinedAt : first,
+        countTo: today < upperBound ? today : upperBound,
+        joinedAt,
+        terminatedAt,
+    };
 }
 
-/** Salary for every staff member employed during the month (active, or with attendance in it). */
+/** Salary for every staff member employed during the month (active, terminated this month, or with attendance/payments in it). */
 export async function getSalarySheet(year: number, month: number) {
     if (!await isAdminUser()) return [];
     const start = new Date(Date.UTC(year, month - 1, 1));
@@ -366,6 +402,7 @@ export async function getSalarySheet(year: number, month: number) {
             joinedAt: { lte: end },
             OR: [
                 { active: true },
+                { terminatedAt: { gte: start, lte: end } },
                 { attendance: { some: { date: { gte: start, lte: end } } } },
                 { payments: { some: { year, month } } },
             ],
@@ -379,7 +416,7 @@ export async function getSalarySheet(year: number, month: number) {
 
     return staff.map(s => {
         const member = serializeStaff(s);
-        const summary = calculateMonthlySalary(s.monthlySalary, year, month, s.attendance.map(serializeRecord), countRange(member.joinedAt, year, month, today), overtimeSettings(member));
+        const summary = calculateMonthlySalary(s.monthlySalary, year, month, s.attendance.map(serializeRecord), countRange(member.joinedAt, year, month, today, member.terminatedAt), overtimeSettings(member));
         return { staff: member, summary, ...salaryBalance(summary.netSalary, s.payments, summary.netToDate) };
     });
 }
@@ -400,7 +437,7 @@ export async function getStaffMonth(staffId: string, year: number, month: number
 
     const member = serializeStaff(staff);
     const records = staff.attendance.map(serializeRecord);
-    const summary = calculateMonthlySalary(staff.monthlySalary, year, month, records, countRange(member.joinedAt, year, month, businessNow().date), overtimeSettings(member));
+    const summary = calculateMonthlySalary(staff.monthlySalary, year, month, records, countRange(member.joinedAt, year, month, businessNow().date, member.terminatedAt), overtimeSettings(member));
     return {
         staff: member,
         records,
@@ -426,7 +463,7 @@ export async function getAttendanceCalendar(year: number, month: number, staffId
             ? { id: staffId }
             : {
                 joinedAt: { lte: end },
-                OR: [{ active: true }, { attendance: { some: { date: { gte: start, lte: end } } } }],
+                OR: [{ active: true }, { terminatedAt: { gte: start, lte: end } }, { attendance: { some: { date: { gte: start, lte: end } } } }],
             },
         include: { attendance: { where: { date: { gte: start, lte: end } }, orderBy: { date: "asc" } } },
         orderBy: { name: "asc" },
@@ -439,7 +476,7 @@ export async function getAttendanceCalendar(year: number, month: number, staffId
         staff: staff.map(s => {
             const member = serializeStaff(s);
             const records = s.attendance.map(serializeRecord);
-            const summary = calculateMonthlySalary(s.monthlySalary, year, month, records, countRange(member.joinedAt, year, month, today), overtimeSettings(member));
+            const summary = calculateMonthlySalary(s.monthlySalary, year, month, records, countRange(member.joinedAt, year, month, today, member.terminatedAt), overtimeSettings(member));
             return { staff: member, records, summary };
         }),
     };

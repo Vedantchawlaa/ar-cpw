@@ -315,21 +315,79 @@ model WeeklyBankBalance {
 }
 
 model Staff {
-  id            String            @id @default(uuid())
-  name          String
-  phone         String?
-  designation   String?
-  monthlySalary Float
-  shiftStart    String            @default("10:00") // HH:mm, India time
-  shiftEnd      String            @default("19:00")
-  otRatePerHour Float? // ₹ per overtime hour; empty = pay per day ÷ shift hours
-  joinedAt      DateTime          @db.Date
-  active        Boolean           @default(true)
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
-  attendance    StaffAttendance[]
-  payments      StaffPayment[]
+  id                    String            @id @default(uuid())
+  employeeCode          String?           @unique
+  name                  String
+  email                 String?
+  phone                 String?
+  department            String?
+  designation           String?
+  employmentType        String            @default("FULL_TIME") // FULL_TIME | PART_TIME | CONTRACT | INTERN
+  status                String            @default("ACTIVE") // ONBOARDING | ACTIVE | NOTICE_PERIOD | TERMINATED
+  monthlySalary         Float
+  shiftStart            String            @default("10:00") // HH:mm, India time
+  shiftEnd              String            @default("19:00")
+  otRatePerHour         Float? // ₹ per overtime hour; empty = pay per day ÷ shift hours
+  joinedAt              DateTime          @db.Date
+  onboardedAt           DateTime?
+  active                Boolean           @default(true)
+  address               String?           @db.Text
+  emergencyContactName  String?
+  emergencyContactPhone String?
+  idProofType           String?
+  idProofNumber         String?
+  bankAccountName       String?
+  bankAccountNumber     String?
+  bankIfsc              String?
+  notes                 String?           @db.Text
+  terminatedAt          DateTime?         @db.Date
+  terminationType       String? // VOLUNTARY_RESIGNATION | INVOLUNTARY_TERMINATION | END_OF_CONTRACT | RETIREMENT | MUTUAL_SEPARATION
+  terminationReason     String?           @db.Text
+  exitNotes             String?           @db.Text
+  finalSettlementAmount Float?
+  finalSettlementPaid   Boolean           @default(false)
+  rehireEligible        Boolean           @default(true)
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+  attendance            StaffAttendance[]
+  payments              StaffPayment[]
+  hrChecklists          HrChecklistItem[]
+  hrAuditLogs           HrAuditLog[]
 
+  @@index([status])
+  @@schema("public")
+}
+
+model HrChecklistItem {
+  id          String    @id @default(uuid())
+  staffId     String
+  phase       String // ONBOARDING | TERMINATION
+  category    String
+  title       String
+  completed   Boolean   @default(false)
+  completedAt DateTime?
+  completedBy String?
+  notes       String?
+  position    Int       @default(0)
+  createdAt   DateTime  @default(now())
+  staff       Staff     @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId, phase])
+  @@schema("public")
+}
+
+model HrAuditLog {
+  id        String   @id @default(uuid())
+  staffId   String
+  action    String // ONBOARDING_STARTED | ONBOARDING_COMPLETED | TERMINATION_INITIATED | TERMINATED | REACTIVATED | PROFILE_UPDATED | CHECKLIST_UPDATED | SETTLEMENT_PAID
+  summary   String
+  details   Json?
+  actorId   String?
+  actorName String?
+  createdAt DateTime @default(now())
+  staff     Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId, createdAt])
   @@schema("public")
 }
 

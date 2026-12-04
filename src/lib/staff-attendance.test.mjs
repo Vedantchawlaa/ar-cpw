@@ -189,4 +189,17 @@ test("calendar day kind matches the salary rules", async () => {
     assert.equal(calendarDayKind("2026-09-09", { status: "HALF_DAY" }, opts), "HALF_DAY");
     assert.equal(calendarDayKind("2026-09-25", undefined, opts), "UPCOMING");
     assert.equal(calendarDayKind("2026-09-25", { status: "COMPANY_LEAVE" }, opts), "COMPANY_LEAVE"); // planned holiday
+    assert.equal(calendarDayKind("2026-09-21", undefined, { ...opts, terminatedAt: "2026-09-20" }), "EXITED");
+});
+
+test("terminating mid-month: salary counts only up to last working day", () => {
+    // Sep 2026 has 30 days; ₹30,000 -> ₹1,000/day. Last working day Sep 10 -> 10 days.
+    const summary = calculateMonthlySalary(30000, 2026, 9, [
+        { date: "2026-09-04", status: "LEAVE" },   // -1 day
+        { date: "2026-09-15", status: "LEAVE" },   // after exit: ignored
+    ], { joinedAt: "2025-01-01", terminatedAt: "2026-09-10" });
+    assert.equal(summary.payableDays, 10);
+    assert.equal(summary.baseSalary, 10000);
+    assert.equal(summary.leaves, 1);
+    assert.equal(summary.netSalary, 9000);
 });

@@ -4,8 +4,8 @@ import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { getStaffMonth } from "@/lib/actions/staff-actions";
-import { businessNow, formatMinutes, monthDateKeys, monthKey, parseMonthKey, shiftMonth } from "@/lib/staff-attendance";
-import { AttendanceRow, attendanceRowKey } from "@/components/staff/AttendanceRow";
+import { attendanceRowKey, businessNow, formatMinutes, monthDateKeys, monthKey, parseMonthKey, shiftMonth } from "@/lib/staff-attendance";
+import { AttendanceRow } from "@/components/staff/AttendanceRow";
 import { StaffFormDialog } from "@/components/staff/StaffFormDialog";
 import { StaffActiveToggle } from "@/components/staff/StaffActiveToggle";
 import { BalanceText, formatRupees, monthLabel } from "@/components/staff/SalarySheet";
@@ -123,7 +123,7 @@ export default async function StaffDetailPage({ params, searchParams }: PageProp
                     <AttendanceCalendarButton year={year} month={month} staffId={staff.id} label="Download PDF" />
                 </CardHeader>
                 <CardContent className="p-3 sm:p-5">
-                    <MonthCalendar year={year} month={month} records={records} joinedAt={staff.joinedAt} today={today} />
+                    <MonthCalendar year={year} month={month} records={records} joinedAt={staff.joinedAt} terminatedAt={staff.terminatedAt} today={today} />
                 </CardContent>
             </Card>
 

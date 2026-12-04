@@ -9,6 +9,7 @@ const KIND_CLASS: Record<CalendarDayKind, string> = {
     COMPANY_LEAVE: "bg-blue-100 text-blue-700 border-blue-200",
     SUNDAY_OFF: "bg-slate-100 text-slate-500 border-slate-200",
     NOT_JOINED: "bg-white text-slate-300 border-slate-100",
+    EXITED: "bg-white text-slate-300 border-slate-100",
     UPCOMING: "bg-white text-slate-300 border-slate-100",
 };
 
@@ -20,18 +21,20 @@ export function MonthCalendar({
     month,
     records,
     joinedAt,
+    terminatedAt,
     today,
 }: {
     year: number;
     month: number;
     records: { date: string; status: string; punchIn?: string | null; punchOut?: string | null }[];
     joinedAt: string;
+    terminatedAt?: string | null;
     today: string;
 }) {
     const keys = monthDateKeys(year, month);
     const byDate = new Map(records.map((r) => [r.date, r]));
     const lead = new Date(`${keys[0]}T00:00:00Z`).getUTCDay(); // 0 = Sunday
-    const days = keys.map((date) => ({ date, record: byDate.get(date), kind: calendarDayKind(date, byDate.get(date), { joinedAt, today }) }));
+    const days = keys.map((date) => ({ date, record: byDate.get(date), kind: calendarDayKind(date, byDate.get(date), { joinedAt, terminatedAt, today }) }));
     const count = (...kinds: CalendarDayKind[]) => days.filter((d) => kinds.includes(d.kind)).length;
     const counts: Partial<Record<CalendarDayKind, number>> = {
         PRESENT: count("PRESENT", "PRESENT_UNMARKED"),

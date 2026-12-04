@@ -17,11 +17,6 @@ const STATUS_STYLES: Record<AttendanceStatus, string> = {
     COMPANY_LEAVE: "bg-blue-50 text-blue-700 border-blue-200",
 };
 
-/** Remounts the row when the saved record changes, so its form fields reset to the new values. */
-export function attendanceRowKey(staffId: string, record: AttendanceRecord | null) {
-    return [staffId, record?.date, record?.status, record?.punchIn, record?.punchOut, record?.note].join("|");
-}
-
 interface AttendanceRowProps {
     staffId: string;
     date: string;
