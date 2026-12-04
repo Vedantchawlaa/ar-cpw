@@ -190,7 +190,7 @@ export async function downloadClientFilePdf(file: ClientFileData) {
             head: [["Floor / Room", "Window", "Type", "W x H", "Qty", "Style / Mount", "Track", "Sheer", "Product / Fabric", "Remarks"]],
             body: job.windows.map((w) => [
                 `${w.floor}\n${w.room}`,
-                w.window,
+                `${w.window}${w.optional ? `\n[Optional - ${w.optionalIncluded ? "Included" : "Not Included"}]` : ""}`,
                 w.type,
                 `${w.width} x ${w.height}`,
                 w.quantity,
@@ -205,6 +205,11 @@ export async function downloadClientFilePdf(file: ClientFileData) {
             columnStyles: { 0: { cellWidth: 20 }, 1: { cellWidth: 18 }, 2: { cellWidth: 12 }, 3: { cellWidth: 16 }, 4: { cellWidth: 8, halign: "center" }, 5: { cellWidth: 19 }, 6: { cellWidth: 18 }, 7: { cellWidth: 25 }, 8: { cellWidth: 24 } },
         });
         y = lastY() + 4;
+        const optItems = job.windows.filter((w) => w.optional);
+        if (optItems.length > 0) {
+            const optInc = optItems.filter((w) => w.optionalIncluded).length;
+            y = note(`Optional items: ${optInc} included, ${optItems.length - optInc} not included (items marked Not Included are excluded from Tracks, Curtains, Blinds & Accessories).`, y, 8);
+        }
         if (file.measurement.notes) y = note(`Measurement notes: ${file.measurement.notes}`, y + 1, 9);
     }
 

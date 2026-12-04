@@ -201,26 +201,6 @@ dialog::backdrop {
   }
 }
 
-@keyframes curtain-sway-left {
-  0%,
-  100% {
-    transform: translateX(-82%) scaleX(0.95) skewX(0deg);
-  }
-  50% {
-    transform: translateX(-80.5%) scaleX(0.96) skewX(0.6deg);
-  }
-}
-
-@keyframes curtain-sway-right {
-  0%,
-  100% {
-    transform: translateX(82%) scaleX(0.95) skewX(0deg);
-  }
-  50% {
-    transform: translateX(80.5%) scaleX(0.96) skewX(-0.6deg);
-  }
-}
-
 @keyframes curtain-stage-reveal {
   0% {
     opacity: 0;
@@ -245,35 +225,13 @@ dialog::backdrop {
   will-change: transform;
 }
 
-.curtain-panel-left[data-closed="true"] {
-  transform: translateX(0%) scaleX(1.02);
-}
-
-.curtain-panel-right[data-closed="true"] {
-  transform: translateX(0%) scaleX(1.02);
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .curtain-panel-left,
+  .curtain-panel-left {
+    animation: curtain-open-left 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
   .curtain-panel-right {
-    transition: transform 1.15s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .curtain-panel-left[data-closed="false"][data-sway="running"] {
-    animation:
-      curtain-open-left 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards,
-      curtain-sway-left 6.5s ease-in-out 1.35s infinite;
-  }
-
-  .curtain-panel-right[data-closed="false"][data-sway="running"] {
-    animation:
-      curtain-open-right 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards,
-      curtain-sway-right 6.5s ease-in-out 1.35s infinite;
-  }
-
-  .curtain-panel-left[data-closed="false"][data-sway="paused"],
-  .curtain-panel-right[data-closed="false"][data-sway="paused"] {
-    animation: none;
+    animation: curtain-open-right 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 
   .curtain-stage-card {

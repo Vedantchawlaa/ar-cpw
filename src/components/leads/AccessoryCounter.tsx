@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { FileDown, Loader2, Cpu, Ruler, User } from "lucide-react";
 import { getProducts } from "@/lib/actions/product-actions";
+import { isMeasurementItemIncluded } from "@/lib/client-file";
 
 export function AccessoryCounter({ initialData, measurementId, customerName }: { initialData: any, measurementId?: string, customerName?: string }) {
     const floors = initialData?.floors || [];
@@ -55,6 +56,7 @@ export function AccessoryCounter({ initialData, measurementId, customerName }: {
     floors.forEach((floor: any) => {
         floor.rooms.forEach((room: any) => {
             room.items.forEach((item: any) => {
+                if (!isMeasurementItemIncluded(item)) return;
                 const spec = itemSpecs[item.id];
                 const isMotorized = !!(spec?.motors && Number(spec.motors) > 0);
 

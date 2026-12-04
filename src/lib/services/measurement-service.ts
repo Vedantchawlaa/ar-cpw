@@ -1,6 +1,7 @@
 import db from "@/lib/db";
 import { Actor } from "./types";
 import { createQuotation } from "./quotation-service";
+import { isMeasurementItemIncluded } from "@/lib/client-file";
 
 export interface SaveMeasurementInput {
     id?: string;
@@ -140,6 +141,7 @@ export async function generateQuotationFromMeasurement(actor: Actor | null, meas
     for (const floor of data.floors || []) {
         for (const room of floor.rooms || []) {
             for (const item of room.items || []) {
+                if (!isMeasurementItemIncluded(item)) continue;
                 // Process curtain items
                 if (item.type === 'Curtain') {
                     // Add fabric product

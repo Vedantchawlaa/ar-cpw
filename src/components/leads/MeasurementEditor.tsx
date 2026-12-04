@@ -70,6 +70,8 @@ interface MeasurementItem {
     mountType?: "Ceiling" | "Wall"; // Mount preference
     curtainType?: "Pinch Pleat" | "Ripple Fold"; // Style type
     tiesRequired?: boolean; // Whether curtain ties are needed
+    optional?: boolean; // Optional window/item (unchecked by default)
+    optionalIncluded?: boolean; // Whether an optional item is included in file & totals
 }
 
 // ... (Rest of interfaces remain same)
@@ -348,6 +350,10 @@ export function MeasurementEditor({
             newItem.mountType = newItem.mountType || "Ceiling";
         }
 
+        if (field === 'optional' && value === false) {
+            newItem.optionalIncluded = false;
+        }
+
         if (field === 'trackRequired' && value === false) {
             newItem.trackProduct = undefined;
             newItem.trackSize = undefined;
@@ -489,6 +495,8 @@ export function MeasurementEditor({
                                     images: [],
                                     trackRequired: true,
                                     sheerRequired: false,
+                                    optional: false,
+                                    optionalIncluded: false,
                                     curtainType: "Pinch Pleat",
                                     mountType: "Ceiling"
                                 }]
@@ -924,7 +932,7 @@ export function MeasurementEditor({
 
                                     <div className="space-y-3">
                                         {room.items.map((item) => (
-                                            <div key={item.id} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start p-3 bg-zinc-50 rounded-md border border-zinc-100">
+                                            <div key={item.id} className={`grid grid-cols-1 md:grid-cols-12 gap-3 items-start p-3 rounded-md border ${item.optional ? "bg-amber-50/40 border-amber-200" : "bg-zinc-50 border-zinc-100"}`}>
                                                 <div className="md:col-span-3">
                                                     <label className="text-xs text-zinc-500 block mb-1">Name</label>
                                                     <Input
@@ -1298,6 +1306,39 @@ export function MeasurementEditor({
                                                         value={item.remarks}
                                                         onChange={(e) => updateItem(floor.id, room.id, item.id, 'remarks', e.target.value)}
                                                     />
+                                                </div>
+                                                <div className="md:col-span-11 flex flex-wrap items-center gap-4 rounded-md border border-slate-200/80 bg-white/80 px-3 py-2">
+                                                    <label className="flex items-center gap-2 cursor-pointer text-sm">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={!!item.optional}
+                                                            onChange={(e) => updateItem(floor.id, room.id, item.id, 'optional', e.target.checked)}
+                                                            className="rounded border-gray-300 text-amber-600 focus:ring-amber-500 w-4 h-4"
+                                                        />
+                                                        <span className="font-medium text-slate-700">Optional</span>
+                                                    </label>
+                                                    {item.optional && (
+                                                        <>
+                                                            <label className="flex items-center gap-2 cursor-pointer text-sm">
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked={!!item.optionalIncluded}
+                                                                    onChange={(e) => updateItem(floor.id, room.id, item.id, 'optionalIncluded', e.target.checked)}
+                                                                    className="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 w-4 h-4"
+                                                                />
+                                                                <span className="font-medium text-slate-700">Included in measurement file &amp; totals</span>
+                                                            </label>
+                                                            <span
+                                                                className={`ml-auto text-xs font-medium px-2 py-0.5 rounded-full border ${
+                                                                    item.optionalIncluded
+                                                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                                                        : "bg-amber-50 text-amber-800 border-amber-200"
+                                                                }`}
+                                                            >
+                                                                {item.optionalIncluded ? "Optional · Included" : "Optional · Not Included"}
+                                                            </span>
+                                                        </>
+                                                    )}
                                                 </div>
                                                 <div className="md:col-span-1 flex flex-col items-center gap-2 pt-5">
                                                     <Button variant="ghost" size="sm" onClick={() => removeItem(floor.id, room.id, item.id)} className="text-red-500 hover:bg-red-50 h-8 w-8 p-0">

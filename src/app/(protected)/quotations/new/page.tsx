@@ -2,6 +2,7 @@ import { getLeads } from "@/lib/actions/lead-actions";
 import { getMeasurementById } from "@/lib/actions/measurement-actions";
 import { getProducts } from "@/lib/actions/product-actions";
 import QuotationBuilder from "@/components/quotations/QuotationBuilder";
+import { isMeasurementItemIncluded } from "@/lib/client-file";
 
 export default async function NewQuotationPage({
     searchParams
@@ -45,6 +46,7 @@ export default async function NewQuotationPage({
             for (const floor of data.floors || []) {
                 for (const room of floor.rooms || []) {
                     for (const item of room.items || []) {
+                        if (!isMeasurementItemIncluded(item)) continue;
                         console.log(`Processing item: ${item.name}, type: ${item.type}, fabricProduct: ${item.fabricProduct}, trackProduct: ${item.trackProduct}`);
 
                         // Process curtain items

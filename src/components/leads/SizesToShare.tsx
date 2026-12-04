@@ -13,7 +13,7 @@ import { DEFAULT_TRACK_CUTTING_SETTINGS, TrackCuttingSettings, planWithStock, ty
 import { applyTrackPlanToStock, planTracksWithStock } from "@/lib/actions/stock-actions";
 import type { AppliedTrackStock } from "@/lib/services/stock-service";
 import { drawTrackCuttingPlan } from "@/lib/track-cutting-pdf";
-import { CURTAIN_HEIGHT_DEDUCTION } from "@/lib/client-file";
+import { CURTAIN_HEIGHT_DEDUCTION, isMeasurementItemIncluded } from "@/lib/client-file";
 
 export function SizesToShare({ leadId, measurementId, initialData, customerName, title }: any) {
     const router = useRouter();
@@ -46,6 +46,7 @@ export function SizesToShare({ leadId, measurementId, initialData, customerName,
     floors.forEach((floor: any) => {
         floor.rooms.forEach((room: any) => {
             room.items.forEach((item: any) => {
+                if (!isMeasurementItemIncluded(item)) return;
                 if (item.type === "Curtain") {
                     if (item.trackRequired !== false) {
                         trackItems.push({

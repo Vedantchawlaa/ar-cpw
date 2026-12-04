@@ -225,15 +225,32 @@ export function ShopClient({ products }: ShopClientProps) {
                             </ul>
                         </div>
                         <div className="space-y-6">
-                            <h4 className="text-sm font-bold uppercase tracking-[0.2em] text-slate-400">Internal Access</h4>
+                            <h4 className="text-sm font-bold uppercase tracking-[0.2em] text-slate-400">Account</h4>
                             <ul className="space-y-4">
                                 <li>
-                                    <Link href="/login" className="text-sm font-bold text-indigo-600 hover:text-indigo-700 underline underline-offset-4">
-                                        Staff Portal Login
-                                    </Link>
+                                    {session?.user ? (
+                                        ((session.user as { role?: string }).role === "admin" || (session.user as { role?: string }).role === "user") ? (
+                                            <Link
+                                                href={(session.user as { role?: string }).role === "admin" ? "/dashboard" : "/leads"}
+                                                className="text-sm font-bold text-indigo-600 hover:text-indigo-700 underline underline-offset-4"
+                                            >
+                                                Switch to Staff
+                                            </Link>
+                                        ) : (
+                                            <Link href="/my-orders" className="text-sm font-bold text-indigo-600 hover:text-indigo-700 underline underline-offset-4">
+                                                Your Orders
+                                            </Link>
+                                        )
+                                    ) : (
+                                        <Link href="/login" className="text-sm font-bold text-indigo-600 hover:text-indigo-700 underline underline-offset-4">
+                                            Login
+                                        </Link>
+                                    )}
                                 </li>
-                                <li className="text-[10px] uppercase font-bold text-slate-300 leading-tight">
-                                    CRM & Inventory <br /> Management System
+                                <li>
+                                    <Link href="/my-orders" className="text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors">
+                                        Track Orders
+                                    </Link>
                                 </li>
                             </ul>
                         </div>

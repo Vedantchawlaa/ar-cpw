@@ -35,6 +35,8 @@ export function ClientFile({ leadId }: { leadId: string }) {
     const mainTracks = job.tracks.filter((t) => t.layer === "Main").length;
     const trackTotals = trackTotalsByProduct(job.tracks, file.productNames);
     const curtainPanels = job.curtains.reduce((s, c) => s + c.quantity, 0);
+    const optionalWindows = job.windows.filter((w) => w.optional);
+    const optionalIncludedCount = optionalWindows.filter((w) => w.optionalIncluded).length;
 
     return (
         <div className="space-y-4">
@@ -51,7 +53,7 @@ export function ClientFile({ leadId }: { leadId: string }) {
             <CurtainStyleEditor
                 key={file.generatedAt}
                 leadId={leadId}
-                windows={job.windows.filter((w) => w.type === "Curtain")}
+                windows={job.windows.filter((w) => w.type === "Curtain" && w.optionalIncluded)}
                 onSaved={() => setVersion((v) => v + 1)}
             />
 
@@ -116,9 +118,67 @@ export function ClientFile({ leadId }: { leadId: string }) {
                                     ? "Cutting plan uses today's stock (not booked yet)."
                                     : "No tracks to plan yet."}
                         </p>
+                        {optionalWindows.length > 0 && (
+                            <p className="text-xs font-medium text-amber-700">
+                                {optionalWindows.length} optional window{optionalWindows.length === 1 ? "" : "s"} ({optionalIncludedCount} included, {optionalWindows.length - optionalIncludedCount} not included)
+                            </p>
+                        )}
                     </CardContent>
                 </Card>
             </div>
+
+            {job.windows.length > 0 && (
+                <Card>
+                    <CardHeader className="pb-2">
+                        <CardTitle className="text-base">Measurements ({job.windows.length})</CardTitle>
+                    </CardHeader>
+                    <CardContent className="overflow-x-auto">
+                        <table className="w-full text-sm">
+                            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                                <tr>
+                                    <th className="px-2 py-2 text-left">Floor / Room</th>
+                                    <th className="px-2 py-2 text-left">Window</th>
+                                    <th className="px-2 py-2 text-left">Type</th>
+                                    <th className="px-2 py-2 text-left">W × H</th>
+                                    <th className="px-2 py-2 text-left">Track / Sheer</th>
+                                    <th className="px-2 py-2 text-left">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y">
+                                {job.windows.map((w) => (
+                                    <tr key={w.itemId} className={cn(w.optional && !w.optionalIncluded && "bg-amber-50/40 text-slate-500")}>
+                                        <td className="px-2 py-1.5">{w.floor} › {w.room}</td>
+                                        <td className="px-2 py-1.5 font-medium text-slate-900">{w.window}</td>
+                                        <td className="px-2 py-1.5">{w.type}</td>
+                                        <td className="px-2 py-1.5 whitespace-nowrap">{w.width} × {w.height}</td>
+                                        <td className="px-2 py-1.5 text-xs text-slate-600">
+                                            {w.type === "Curtain"
+                                                ? `Track: ${w.track}${w.sheer !== "-" ? ` · Sheer: ${w.sheer}` : ""}`
+                                                : "Blind"}
+                                        </td>
+                                        <td className="px-2 py-1.5 whitespace-nowrap">
+                                            {w.optional ? (
+                                                <span
+                                                    className={cn(
+                                                        "inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium",
+                                                        w.optionalIncluded
+                                                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                                            : "bg-amber-50 text-amber-800 border-amber-200"
+                                                    )}
+                                                >
+                                                    {w.optionalIncluded ? "Optional · Included" : "Optional · Not Included"}
+                                                </span>
+                                            ) : (
+                                                <span className="text-xs text-slate-500">Included</span>
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </CardContent>
+                </Card>
+            )}
 
             {job.tracks.length > 0 && (
                 <Card>

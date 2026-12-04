@@ -145,39 +145,45 @@ export function MeasurementList({ measurements }: { measurements: any[] }) {
                     let roomCurtainCount = 0;
 
                     const tableData = room.items?.map((item: any) => {
+                        const isIncluded = !item.optional || !!item.optionalIncluded;
+                        const windowLabel = item.optional
+                            ? `${item.name}\n[Optional - ${item.optionalIncluded ? 'Included' : 'Not Included'}]`
+                            : item.name;
                         const productDetails: string[] = [];
                         if (item.type === 'Curtain') {
                             const mainFabric = parseFloat(item.fabricRequired) || 0;
-                            roomMainFabricMeters += mainFabric;
+                            if (isIncluded) roomMainFabricMeters += mainFabric;
                             productDetails.push(`Main: ${productMap[item.fabricProduct] || 'Fabric'} - ${mainFabric.toFixed(2)}m`);
 
                             if (item.sheerRequired) {
                                 const sheerFabric = parseFloat(item.sheerFabricRequired) || 0;
-                                roomSheerFabricMeters += sheerFabric;
+                                if (isIncluded) roomSheerFabricMeters += sheerFabric;
                                 productDetails.push(`Sheer: ${productMap[item.sheerFabricProduct] || 'Sheer'} - ${sheerFabric.toFixed(2)}m`);
                             }
                         } else if (item.type === 'Blind') {
                             const blindArea = parseFloat(item.sqft) || 0;
-                            roomBlindSqft += blindArea;
+                            if (isIncluded) roomBlindSqft += blindArea;
                             productDetails.push(`${productMap[item.blindProduct] || 'Blind'} - ${blindArea.toFixed(2)}sf`);
                         }
 
                         const trackDetails: string[] = [];
                         if (item.type === 'Curtain' && item.trackRequired !== false) {
                             const mainQty = parseInt(item.quantity, 10) || 1;
-                            roomCurtainCount += mainQty;
-                            if (item.sheerRequired) {
-                                roomCurtainCount += parseInt(item.sheerQuantity, 10) || mainQty;
+                            if (isIncluded) {
+                                roomCurtainCount += mainQty;
+                                if (item.sheerRequired) {
+                                    roomCurtainCount += parseInt(item.sheerQuantity, 10) || mainQty;
+                                }
                             }
 
                             const mainTrack = formatTrackSize(parseFloat(item.trackSize) || 0);
-                            roomMainTrackFeet += mainTrack.feet;
+                            if (isIncluded) roomMainTrackFeet += mainTrack.feet;
                             trackDetails.push(`Main: ${productMap[item.trackProduct] || 'Track'} - ${mainTrack.label}`);
 
                             if (item.sheerRequired) {
                                 const sTrackId = item.sheerTrackProduct || item.trackProduct;
                                 const sheerTrack = formatTrackSize(parseFloat(item.sheerTrackSize || item.trackSize) || 0);
-                                roomSheerTrackFeet += sheerTrack.feet;
+                                if (isIncluded) roomSheerTrackFeet += sheerTrack.feet;
                                 trackDetails.push(`Sheer: ${productMap[sTrackId] || 'Sheer Track'} - ${sheerTrack.label}`);
                             }
                         }
@@ -193,9 +199,12 @@ export function MeasurementList({ measurements }: { measurements: any[] }) {
                                 if (item.curtainType) styleDetails.push(`Style: ${item.curtainType}`);
                                 styleDetails.push(`Ties: ${item.tiesRequired ? 'Yes' : 'No'}`);
                             }
+                            if (item.optional) {
+                                styleDetails.push(`Optional: ${item.optionalIncluded ? 'Included' : 'Not Included'}`);
+                            }
 
                             return [
-                                item.name,
+                                windowLabel,
                                 item.type,
                                 `${item.width} x ${item.height}`,
                                 qtyDisplay,
@@ -207,7 +216,7 @@ export function MeasurementList({ measurements }: { measurements: any[] }) {
                         }
 
                         return [
-                            item.name,
+                            windowLabel,
                             item.type,
                             qtyDisplay,
                             productDetails.join('\n') || '-',
@@ -587,16 +596,30 @@ export function MeasurementList({ measurements }: { measurements: any[] }) {
                                     </p>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className="flex justify-between items-end">
-                                        <div className="text-sm text-slate-500">
-                                            {m.data?.floors?.length || 0} Floors • {m.data?.floors?.reduce((acc: number, f: any) => acc + (f.rooms?.length || 0), 0) || 0} Rooms
-                                        </div>
-                                        {m.lead && (
-                                            <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-700/10">
-                                                Linked to Lead
-                                            </span>
-                                        )}
-                                    </div>
+                                    {(() => {
+                                        type FloorSummary = { rooms?: Array<{ items?: Array<{ optional?: boolean; optionalIncluded?: boolean }> }> };
+                                        const floors: FloorSummary[] = Array.isArray(m.data?.floors) ? m.data.floors : [];
+                                        const allItems = floors.flatMap((f) => (f.rooms || []).flatMap((r) => r.items || []));
+                                        const optCount = allItems.filter((i) => i.optional).length;
+                                        const optIncCount = allItems.filter((i) => i.optional && i.optionalIncluded).length;
+                                        return (
+                                            <div className="flex justify-between items-end gap-2">
+                                                <div className="text-sm text-slate-500">
+                                                    <div>{floors.length} Floors • {floors.reduce((acc, f) => acc + (f.rooms?.length || 0), 0)} Rooms</div>
+                                                    {optCount > 0 && (
+                                                        <div className="text-xs text-amber-700 font-medium mt-0.5">
+                                                            {optCount} Optional ({optIncCount} included)
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                {m.lead && (
+                                                    <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-700/10">
+                                                        Linked to Lead
+                                                    </span>
+                                                )}
+                                            </div>
+                                        );
+                                    })()}
                                 </CardContent>
                             </Card>
                         </Link>

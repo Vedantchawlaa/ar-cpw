@@ -33,8 +33,11 @@ export const authConfig = {
             }
 
             if (isLoggedIn && nextUrl.pathname === "/login") {
-                const redirectPath = role === "admin" ? "/dashboard" : (role === "customer" ? "/shop" : "/leads");
-                return Response.redirect(new URL(redirectPath, nextUrl));
+                const callbackUrl = nextUrl.searchParams.get("callbackUrl");
+                if (callbackUrl && callbackUrl.startsWith("/") && !callbackUrl.startsWith("//") && callbackUrl !== "/login") {
+                    return Response.redirect(new URL(callbackUrl, nextUrl));
+                }
+                return Response.redirect(new URL("/shop", nextUrl));
             }
             return true;
         },

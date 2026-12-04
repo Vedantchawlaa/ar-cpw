@@ -1,10 +1,17 @@
 import Image from "next/image";
 import Link from "next/link";
-import { MapPin, MessageCircle, Phone, Wrench } from "lucide-react";
+import { ArrowLeftRight, MapPin, MessageCircle, Phone, Wrench } from "lucide-react";
+import { auth } from "@/auth";
 import { Button } from "@/components/ui/Button";
 import { MaintenanceCurtains } from "@/components/layout/MaintenanceCurtains";
+import { UserMenu } from "@/components/layout/UserMenu";
 
-export default function MaintenancePage() {
+export default async function MaintenancePage() {
+  const session = await auth();
+  const role = (session?.user as { role?: string } | undefined)?.role;
+  const isStaff = role === "admin" || role === "user";
+  const staffHref = role === "admin" ? "/dashboard" : "/leads";
+
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       <header className="w-full border-b border-slate-200/80 bg-white/80 backdrop-blur">
@@ -16,12 +23,32 @@ export default function MaintenancePage() {
               <span className="text-[10px] font-medium text-slate-500 tracking-[0.2em]">PARDE WALA</span>
             </div>
           </Link>
-          <Link
-            href="/login"
-            className="text-xs font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-900 transition-colors"
-          >
-            Staff Login
-          </Link>
+
+          {session?.user ? (
+            <div className="flex items-center gap-2">
+              {isStaff && (
+                <Link href={staffHref}>
+                  <Button variant="outline" size="sm" className="gap-1.5 border-indigo-200 text-indigo-700 hover:bg-indigo-50 text-xs font-semibold">
+                    <ArrowLeftRight className="h-3.5 w-3.5" />
+                    Switch to Staff
+                  </Button>
+                </Link>
+              )}
+              <UserMenu
+                userName={session.user.name || "User"}
+                userEmail={session.user.email || undefined}
+                role={role}
+                mode="public"
+              />
+            </div>
+          ) : (
+            <Link
+              href="/login"
+              className="text-xs font-semibold uppercase tracking-wider text-slate-600 hover:text-slate-900 transition-colors"
+            >
+              Login
+            </Link>
+          )}
         </div>
       </header>
 
@@ -77,9 +104,21 @@ export default function MaintenancePage() {
         <div className="container mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 px-4 md:px-6 text-xs text-slate-500">
           <span>© 2026 Chawla Parde Wala. All Rights Reserved.</span>
           <div className="flex items-center gap-6">
-            <Link href="/login" className="hover:text-slate-900 transition-colors">
-              Staff Portal Login
-            </Link>
+            {session?.user ? (
+              isStaff ? (
+                <Link href={staffHref} className="font-medium text-indigo-600 hover:text-indigo-700 transition-colors">
+                  Switch to Staff
+                </Link>
+              ) : (
+                <Link href="/my-orders" className="hover:text-slate-900 transition-colors">
+                  My Orders
+                </Link>
+              )
+            ) : (
+              <Link href="/login" className="hover:text-slate-900 transition-colors">
+                Login
+              </Link>
+            )}
             <Link href="/terms" className="hover:text-slate-900 transition-colors">
               Terms
             </Link>

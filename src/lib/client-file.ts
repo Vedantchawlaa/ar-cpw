@@ -30,7 +30,14 @@ export interface WindowRow {
     blindProductId?: string;
     fabricRequired: string;
     ties: boolean;
+    optional: boolean;
+    optionalIncluded: boolean;
     remarks: string;
+}
+
+/** Whether a measurement item counts toward active tracks, curtains, blinds, and accessories. */
+export function isMeasurementItemIncluded(item: { optional?: boolean; optionalIncluded?: boolean } | null | undefined): boolean {
+    return !item?.optional || !!item?.optionalIncluded;
 }
 
 export interface TrackRow {
@@ -136,6 +143,8 @@ export function buildJobSummary(data: any): JobSummary {
                 const isCurtain = item.type === "Curtain";
                 const hasTrack = isCurtain && item.trackRequired !== false;
                 const mount = item.mountType || (isCurtain ? "Ceiling" : "-"); // default: ceiling
+                const optional = !!item.optional;
+                const optionalIncluded = isMeasurementItemIncluded(item);
 
                 windows.push({
                     itemId: item.id,
@@ -157,8 +166,12 @@ export function buildJobSummary(data: any): JobSummary {
                     blindProductId: item.blindProduct,
                     fabricRequired: item.fabricRequired ? String(item.fabricRequired) : "-",
                     ties: !!item.tiesRequired,
+                    optional,
+                    optionalIncluded,
                     remarks: item.remarks || "",
                 });
+
+                if (!optionalIncluded) continue;
 
                 if (item.type === "Blind") {
                     const spec = specs[item.id] || {};

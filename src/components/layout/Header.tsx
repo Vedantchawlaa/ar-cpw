@@ -36,6 +36,8 @@ export async function Header() {
                     <UserMenu
                         userName={session.user.name || "User"}
                         userEmail={session.user.email || undefined}
+                        role={role}
+                        mode="staff"
                     />
                 ) : (
                     <Link href="/login">

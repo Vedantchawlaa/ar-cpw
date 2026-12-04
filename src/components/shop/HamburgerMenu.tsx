@@ -4,11 +4,14 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
 // @ts-ignore
-import { Menu, X, ShoppingBag, Grid, Info, Mail, FileText, LogIn, LogOut, User, Package } from "lucide-react";
+import { Menu, X, ShoppingBag, Grid, Info, Mail, FileText, LogIn, LogOut, User, Package, ArrowLeftRight } from "lucide-react";
 
 export function HamburgerMenu() {
     const [isOpen, setIsOpen] = useState(false);
     const { data: session } = useSession();
+    const role = (session?.user as { role?: string } | undefined)?.role;
+    const isStaff = role === "admin" || role === "user";
+    const staffHref = role === "admin" ? "/dashboard" : "/leads";
 
     // Close menu on escape key
     useEffect(() => {
@@ -31,9 +34,12 @@ export function HamburgerMenu() {
         { href: "/about", icon: Info, label: "About Us" },
     ];
 
-    // Add My Orders if user is logged in
+    // Add Switch to Staff (for staff/admin) and My Orders if user is logged in
     const userMenuItems = session?.user
-        ? [{ href: "/my-orders", icon: Package, label: "My Orders" }]
+        ? [
+            ...(isStaff ? [{ href: staffHref, icon: ArrowLeftRight, label: "Switch to Staff" }] : []),
+            { href: "/my-orders", icon: Package, label: "My Orders" },
+        ]
         : [];
 
     return (

@@ -16,11 +16,7 @@ export default function LoginPage() {
                 <CardHeader>
                     <CardTitle className="text-2xl">Login</CardTitle>
                     <CardDescription>
-                        Enter your email below to login to your account.
-                        <br />
-                        <span className="text-xs text-muted-foreground mt-2 block">
-                            (Try <strong>customer@example.com</strong> / <strong>password123</strong>)
-                        </span>
+                        Enter your email and password to sign in to your account.
                     </CardDescription>
                 </CardHeader>
                 <form action={dispatch}>

@@ -106,3 +106,34 @@ test("a curtain with no style or mount saved is pinch pleat on the ceiling; save
     ] }] }] });
     assert.deepEqual(s.windows.map((w) => [w.curtainType, w.mount]), [["Pinch Pleat", "Ceiling"], ["Ripple Fold", "Wall"]]);
 });
+
+test("optional items show status in windows and count toward job only when included", () => {
+    const s = buildJobSummary({
+        floors: [{
+            name: "First",
+            rooms: [{
+                name: "Study",
+                items: [
+                    { id: "opt-exc", name: "Opt Excluded", type: "Curtain", width: "60", height: "90", optional: true, optionalIncluded: false },
+                    { id: "opt-inc", name: "Opt Included", type: "Curtain", width: "70", height: "90", optional: true, optionalIncluded: true },
+                    { id: "opt-blind", name: "Opt Blind", type: "Blind", width: "40", height: "50", optional: true },
+                ],
+            }],
+        }],
+    });
+
+    assert.equal(s.windows.length, 3);
+    assert.deepEqual(
+        s.windows.map((w) => [w.window, w.optional, w.optionalIncluded]),
+        [
+            ["Opt Excluded", true, false],
+            ["Opt Included", true, true],
+            ["Opt Blind", true, false],
+        ]
+    );
+    // Only the included optional item enters tracks/curtains/blinds
+    assert.equal(s.tracks.length, 1);
+    assert.equal(s.tracks[0].window, "Opt Included");
+    assert.equal(s.curtains.length, 1);
+    assert.equal(s.blinds.length, 0);
+});
