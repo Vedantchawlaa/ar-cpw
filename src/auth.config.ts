@@ -12,8 +12,28 @@ export const authConfig = {
 
             const p = nextUrl.pathname;
             const under = (base: string) => p === base || p.startsWith(base + "/");
-            const isOnAdminRoute = nextUrl.pathname.startsWith("/dashboard") || under("/sales") || nextUrl.pathname.startsWith("/staff") || nextUrl.pathname.startsWith("/attendance") || under("/hr");
-            const isOnProtectedRoute = isOnAdminRoute || nextUrl.pathname.startsWith("/leads") || nextUrl.pathname.startsWith("/quotations") || nextUrl.pathname.startsWith("/reminders") || nextUrl.pathname.startsWith("/planner") || nextUrl.pathname.startsWith("/products") || under("/sales-funnel");
+            const isOnAdminRoute =
+                under("/dashboard") ||
+                under("/sales") ||
+                under("/staff") ||
+                under("/attendance") ||
+                under("/hr") ||
+                under("/vendors") ||
+                under("/stock") ||
+                under("/transactions") ||
+                under("/settings/users");
+            const isOnProtectedRoute =
+                isOnAdminRoute ||
+                under("/leads") ||
+                under("/measurements") ||
+                under("/quotations") ||
+                under("/reminders") ||
+                under("/planner") ||
+                under("/products") ||
+                under("/orders") ||
+                under("/processing-orders") ||
+                under("/settings") ||
+                under("/sales-funnel");
 
             if (isOnAdminRoute) {
                 if (isLoggedIn && role === "admin") return true;
@@ -23,13 +43,16 @@ export const authConfig = {
             }
 
             if (isOnProtectedRoute) {
-                // If it's a protected route (leads, etc.), allow only non-customers (staff/admin)
-                // Customers should not see leads/quotations/reminders
+                // Allow only staff/admin (never unauthenticated visitors or customers)
                 if (isLoggedIn) {
                     if (role === "customer") return Response.redirect(new URL("/shop", nextUrl));
                     return true;
                 }
                 return false;
+            }
+
+            if (under("/my-orders")) {
+                return isLoggedIn;
             }
 
             if (isLoggedIn && nextUrl.pathname === "/login") {

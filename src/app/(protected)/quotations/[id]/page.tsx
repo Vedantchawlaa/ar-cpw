@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/Button";
 import Link from "next/link";
 import { ArrowLeft, Printer, Share2 } from "lucide-react";
 import QuotationPrint from "@/components/quotations/QuotationPrint";
+import { QuotationStatusSelect } from "@/components/quotations/QuotationStatusSelect";
+import { OrderProgressDialog } from "@/components/quotations/OrderProgressDialog";
 import { DownloadClientFileButton } from "@/components/leads/ClientFileButton";
 
 interface PageProps {
@@ -35,7 +37,19 @@ export default async function QuotationPage({ params }: PageProps) {
                         Quotation {quotation.number}
                     </h1>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                    <QuotationStatusSelect
+                        quotationId={quotation.id}
+                        currentStatus={quotation.status}
+                    />
+                    <OrderProgressDialog
+                        quotationId={quotation.id}
+                        orderNumber={quotation.number}
+                        customerName={quotation.lead?.name}
+                        currentStatus={quotation.status}
+                        initialProgress={quotation.orderProgress}
+                        initialDeadline={quotation.deadline}
+                    />
                     <DownloadClientFileButton leadId={quotation.leadId} variant="outline" />
                 </div>
             </div>

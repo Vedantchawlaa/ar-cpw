@@ -14,7 +14,7 @@ export default async function MaintenancePage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
-      <header className="w-full border-b border-slate-200/80 bg-white/80 backdrop-blur">
+      <header className="relative z-50 w-full border-b border-slate-200/80 bg-white/80 backdrop-blur">
         <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
           <Link href="/" className="flex items-center gap-3">
             <Image src="/logo.png" alt="Chawla Parde Wala" width={36} height={36} className="h-9 w-auto" />
@@ -92,9 +92,16 @@ export default async function MaintenancePage() {
               </Button>
             </div>
 
-            <div className="border-t border-slate-100 pt-5 text-xs text-slate-500 flex items-center justify-center gap-1.5">
-              <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-              <span>Shop 103, 110 SD College Road, Panipat, Haryana 132103</span>
+            <div className="border-t border-slate-100 pt-5 text-xs text-slate-500 flex items-center justify-center">
+              <a
+                href="https://maps.google.com/?q=Chawla+Parde+Wala"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 hover:text-slate-900 hover:underline transition-colors"
+              >
+                <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                <span>Shop 103, 110 SD College Road, Panipat, Haryana 132103</span>
+              </a>
             </div>
           </div>
         </MaintenanceCurtains>

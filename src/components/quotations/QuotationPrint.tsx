@@ -14,9 +14,10 @@ import { updateQuotation } from "@/lib/actions/quotation-actions";
 interface QuotationPrintProps {
     quotation: QuotationWithRelations;
     layoutMode?: 'standard' | 'compact';
+    customerMode?: boolean;
 }
 
-export default function QuotationPrint({ quotation, layoutMode: initialLayout = 'standard' }: QuotationPrintProps) {
+export default function QuotationPrint({ quotation, layoutMode: initialLayout = 'standard', customerMode = false }: QuotationPrintProps) {
     const [layoutMode, setLayoutMode] = useState<'standard' | 'compact'>(initialLayout);
 
     // Payment State
@@ -239,33 +240,39 @@ export default function QuotationPrint({ quotation, layoutMode: initialLayout = 
                     </Button>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                    <Link href={`/quotations/${quotation.id}/edit`}>
-                        <Button variant={"outline" as any}>
-                            <Edit className="mr-2 h-4 w-4" /> Edit
-                        </Button>
-                    </Link>
+                    {!customerMode && (
+                        <Link href={`/quotations/${quotation.id}/edit`}>
+                            <Button variant={"outline" as any}>
+                                <Edit className="mr-2 h-4 w-4" /> Edit
+                            </Button>
+                        </Link>
+                    )}
                     <Button onClick={handlePrint} variant={"outline" as any}>
                         <Printer className="mr-2 h-4 w-4" /> Print
                     </Button>
                     <Button onClick={handleDownload as any} variant={"outline" as any}>
                         <Download className="mr-2 h-4 w-4" /> Download PDF
                     </Button>
-                    <Button
-                        onClick={() => handleWhatsAppAction('reminder')}
-                        variant={"outline" as any}
-                        className="text-amber-600 border-amber-200 hover:bg-amber-50"
-                        disabled={isGenerating}
-                    >
-                        <Bell className="mr-2 h-4 w-4" /> Reminder
-                    </Button>
-                    <Button
-                        onClick={() => handleWhatsAppAction('share')}
-                        variant={"outline" as any}
-                        className="text-green-600 border-green-200 hover:bg-green-50"
-                        disabled={isGenerating}
-                    >
-                        <MessageSquare className="mr-2 h-4 w-4" /> WhatsApp
-                    </Button>
+                    {!customerMode && (
+                        <>
+                            <Button
+                                onClick={() => handleWhatsAppAction('reminder')}
+                                variant={"outline" as any}
+                                className="text-amber-600 border-amber-200 hover:bg-amber-50"
+                                disabled={isGenerating}
+                            >
+                                <Bell className="mr-2 h-4 w-4" /> Reminder
+                            </Button>
+                            <Button
+                                onClick={() => handleWhatsAppAction('share')}
+                                variant={"outline" as any}
+                                className="text-green-600 border-green-200 hover:bg-green-50"
+                                disabled={isGenerating}
+                            >
+                                <MessageSquare className="mr-2 h-4 w-4" /> WhatsApp
+                            </Button>
+                        </>
+                    )}
                 </div>
             </div>
 
@@ -472,7 +479,7 @@ export default function QuotationPrint({ quotation, layoutMode: initialLayout = 
                         <div className="flex justify-between items-center text-zinc-500 font-bold text-[11px] uppercase tracking-wider group">
                             <span>Amount Received</span>
                             <div className="flex items-center gap-1 text-zinc-900 font-semibold">
-                                {isEditingReceived ? (
+                                {!customerMode && isEditingReceived ? (
                                     <>
                                         <input
                                             type="number"
@@ -487,12 +494,14 @@ export default function QuotationPrint({ quotation, layoutMode: initialLayout = 
                                 ) : (
                                     <>
                                         <span>₹{formatCurrency(receivedAmount)}</span>
-                                        <button
-                                            onClick={() => setIsEditingReceived(true)}
-                                            className="opacity-0 group-hover:opacity-100 transition-opacity ml-1 text-zinc-400 hover:text-zinc-600 print:hidden"
-                                        >
-                                            <Edit size={12} />
-                                        </button>
+                                        {!customerMode && (
+                                            <button
+                                                onClick={() => setIsEditingReceived(true)}
+                                                className="opacity-0 group-hover:opacity-100 transition-opacity ml-1 text-zinc-400 hover:text-zinc-600 print:hidden"
+                                            >
+                                                <Edit size={12} />
+                                            </button>
+                                        )}
                                     </>
                                 )}
                                 <span className="hidden print:inline ml-1 font-bold">₹{formatCurrency(receivedAmount)}</span>

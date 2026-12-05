@@ -13,7 +13,7 @@ export async function Header() {
     const role = (session?.user as any)?.role;
 
     return (
-        <header className="flex h-16 items-center gap-4 border-b bg-white px-4 md:px-6 w-full lg:h-[64px] sticky top-0 z-30">
+        <header className="flex h-16 items-center gap-4 border-b bg-white px-4 md:px-6 w-full lg:h-[64px] sticky top-0 z-40">
             <MobileNav
                 role={role}
                 userName={session?.user?.name || undefined}

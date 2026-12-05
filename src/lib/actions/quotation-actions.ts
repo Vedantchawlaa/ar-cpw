@@ -1,11 +1,17 @@
 'use server'
 
 import { revalidatePath } from "next/cache";
-import { auth } from "@/auth";
+import db from "@/lib/db";
 import * as quotationService from "@/lib/services/quotation-service";
 import { toActor } from "@/lib/services/types";
+import { getStaffSession } from "@/lib/staff-auth";
+import {
+    normalizeOrderProgress,
+    resolveNextOrderStatus,
+    type OrderProgressData,
+} from "@/lib/order-progress";
 
-import { Quotation, QuotationItem } from "@prisma/client";
+import { Prisma, Quotation, QuotationItem } from "@prisma/client";
 
 export type QuotationWithRelations = Quotation & {
     items: QuotationItem[];
@@ -16,7 +22,7 @@ export type QuotationWithRelations = Quotation & {
 
 export async function getQuotations() {
     try {
-        const session = await auth();
+        const session = await getStaffSession();
         if (!session?.user) return { success: false, error: "Unauthorized" };
 
         const quotations = await quotationService.listQuotations(toActor(session.user));
@@ -28,12 +34,13 @@ export async function getQuotations() {
 }
 export async function updateOrderStatus(id: string, status: string, deadline?: Date | string | null) {
     try {
-        const session = await auth();
+        const session = await getStaffSession();
         if (!session?.user) return { success: false, error: "Unauthorized" };
 
         await quotationService.updateOrderStatus(id, status, deadline);
 
         revalidatePath("/processing-orders");
+        revalidatePath("/my-orders");
         return { success: true };
     } catch (error) {
         console.error("Failed to update order status:", error);
@@ -43,7 +50,7 @@ export async function updateOrderStatus(id: string, status: string, deadline?: D
 
 export async function getActiveOrders() {
     try {
-        const session = await auth();
+        const session = await getStaffSession();
         if (!session?.user) return { success: false, error: "Unauthorized" };
 
         const quotations = await quotationService.listActiveOrders(toActor(session.user));
@@ -56,10 +63,11 @@ export async function getActiveOrders() {
 
 export async function createQuotation(data: quotationService.CreateQuotationInput) {
     try {
-        const session = await auth();
-        if (session) console.log("User creating quotation:", session.user?.email);
+        const session = await getStaffSession();
+        if (!session?.user) return { success: false, error: "Unauthorized" };
+        console.log("User creating quotation:", session.user?.email);
 
-        const result = await quotationService.createQuotation(session?.user ? toActor(session.user) : null, data);
+        const result = await quotationService.createQuotation(toActor(session.user), data);
         if (!result.success) return result;
 
         revalidatePath("/quotations");
@@ -73,7 +81,7 @@ export async function createQuotation(data: quotationService.CreateQuotationInpu
 
 export async function updateQuotation(id: string, data: quotationService.UpdateQuotationInput) {
     try {
-        const session = await auth();
+        const session = await getStaffSession();
         if (!session?.user) return { success: false, error: "Unauthorized" };
 
         const result = await quotationService.updateQuotation(toActor(session.user), id, data);
@@ -81,6 +89,7 @@ export async function updateQuotation(id: string, data: quotationService.UpdateQ
 
         revalidatePath("/quotations");
         revalidatePath(`/quotations/${id}`);
+        revalidatePath("/my-orders");
         return result;
     } catch (error: any) {
         console.error("❌ Failed to update quotation:", error);
@@ -90,7 +99,7 @@ export async function updateQuotation(id: string, data: quotationService.UpdateQ
 
 export async function deleteQuotation(id: string) {
     try {
-        const session = await auth();
+        const session = await getStaffSession();
         if (!session?.user) return { success: false, error: "Unauthorized" };
 
         const result = await quotationService.deleteQuotation(toActor(session.user), id);
@@ -106,7 +115,7 @@ export async function deleteQuotation(id: string) {
 
 export async function getQuotation(id: string) {
     try {
-        const session = await auth();
+        const session = await getStaffSession();
         if (!session?.user) return { success: false, error: "Unauthorized" };
 
         return await quotationService.getQuotation(toActor(session.user), id);
@@ -118,7 +127,7 @@ export async function getQuotation(id: string) {
 
 export async function markAsSale(id: string) {
     try {
-        const session = await auth();
+        const session = await getStaffSession();
         if (!session?.user) return { success: false, error: "Unauthorized" };
 
         const result = await quotationService.markAsSale(toActor(session.user), id);
@@ -128,9 +137,169 @@ export async function markAsSale(id: string) {
         revalidatePath("/quotations");
         revalidatePath("/dashboard");
         revalidatePath("/stock");
+        revalidatePath("/my-orders");
         return { success: true };
     } catch (error) {
         console.error("Failed to mark as sale:", error);
         return { success: false, error: "Failed to mark as sale" };
+    }
+}
+
+type QuotationOrderProgressRow = {
+    id: string;
+    status: string;
+    orderProgress: unknown;
+};
+
+function isStalePrismaFieldError(err: unknown): boolean {
+    if (!(err instanceof Error)) return false;
+    return (
+        err.name === "PrismaClientValidationError" ||
+        err.message.includes("Unknown field") ||
+        err.message.includes("Unknown argument")
+    );
+}
+
+async function readQuotationProgressRow(id: string): Promise<QuotationOrderProgressRow | null> {
+    try {
+        return await db.quotation.findUnique({
+            where: { id },
+            select: { id: true, status: true, orderProgress: true },
+        });
+    } catch (err) {
+        if (!isStalePrismaFieldError(err)) throw err;
+        const rows = await db.$queryRaw<QuotationOrderProgressRow[]>`
+            SELECT "id", "status", "orderProgress"
+            FROM "public"."Quotation"
+            WHERE "id" = ${id}
+            LIMIT 1
+        `;
+        return rows[0] ?? null;
+    }
+}
+
+async function writeQuotationProgressRow(
+    id: string,
+    payload: { orderProgress: OrderProgressData; status: string; deadline?: Date }
+) {
+    try {
+        await db.quotation.update({
+            where: { id },
+            data: {
+                orderProgress: payload.orderProgress as unknown as Prisma.InputJsonValue,
+                status: payload.status,
+                ...(payload.deadline ? { deadline: payload.deadline } : {}),
+            },
+        });
+    } catch (err) {
+        if (!isStalePrismaFieldError(err)) throw err;
+        const jsonText = JSON.stringify(payload.orderProgress);
+        if (payload.deadline) {
+            await db.$executeRaw`
+                UPDATE "public"."Quotation"
+                SET "orderProgress" = ${jsonText}::jsonb,
+                    "status" = ${payload.status},
+                    "deadline" = ${payload.deadline},
+                    "updatedAt" = NOW()
+                WHERE "id" = ${id}
+            `;
+        } else {
+            await db.$executeRaw`
+                UPDATE "public"."Quotation"
+                SET "orderProgress" = ${jsonText}::jsonb,
+                    "status" = ${payload.status},
+                    "updatedAt" = NOW()
+                WHERE "id" = ${id}
+            `;
+        }
+    }
+}
+
+export async function saveOrderProgress(
+    id: string,
+    input: Partial<OrderProgressData>,
+    options?: { preserveStatus?: boolean }
+) {
+    try {
+        const session = await getStaffSession();
+        if (!session?.user) return { success: false as const, error: "Unauthorized" };
+
+        const existing = await readQuotationProgressRow(id);
+        if (!existing) return { success: false as const, error: "Order not found" };
+
+        const normalized = normalizeOrderProgress({
+            ...(existing.orderProgress && typeof existing.orderProgress === "object"
+                ? (existing.orderProgress as Record<string, unknown>)
+                : {}),
+            ...input,
+        });
+
+        const nextStatus = options?.preserveStatus
+            ? existing.status
+            : resolveNextOrderStatus(existing.status, normalized);
+        const fittingDateObj =
+            normalized.fittingDate && /^\d{4}-\d{2}-\d{2}$/.test(normalized.fittingDate)
+                ? new Date(`${normalized.fittingDate}T00:00:00.000Z`)
+                : undefined;
+
+        await writeQuotationProgressRow(id, {
+            orderProgress: normalized,
+            status: nextStatus,
+            deadline: fittingDateObj && !isNaN(fittingDateObj.getTime()) ? fittingDateObj : undefined,
+        });
+
+        revalidatePath("/processing-orders");
+        revalidatePath("/quotations");
+        revalidatePath(`/quotations/${id}`);
+        revalidatePath("/my-orders");
+        return { success: true as const, status: nextStatus, orderProgress: normalized };
+    } catch (error) {
+        console.error("Failed to save order progress:", error);
+        const detail = error instanceof Error ? error.message.split("\n")[0] : "";
+        return {
+            success: false as const,
+            error: detail ? `Failed to save order progress: ${detail}` : "Failed to save order progress",
+        };
+    }
+}
+
+export async function markOrderFullyFinished(
+    id: string,
+    payload: { installationPhotos: string[]; notes?: string | null }
+) {
+    try {
+        const session = await getStaffSession();
+        if (!session?.user) return { success: false as const, error: "Unauthorized" };
+
+        const existing = await readQuotationProgressRow(id);
+        if (!existing) return { success: false as const, error: "Order not found" };
+
+        const current = normalizeOrderProgress(existing.orderProgress);
+        const updated = normalizeOrderProgress({
+            ...current,
+            installationPhotos: payload.installationPhotos,
+            notes: payload.notes !== undefined ? payload.notes : current.notes,
+            installedAt: new Date().toISOString(),
+        });
+
+        await writeQuotationProgressRow(id, {
+            orderProgress: updated,
+            status: "DELIVERED",
+        });
+
+        revalidatePath("/processing-orders");
+        revalidatePath("/quotations");
+        revalidatePath(`/quotations/${id}`);
+        revalidatePath("/my-orders");
+        return { success: true as const, status: "DELIVERED", orderProgress: updated };
+    } catch (error) {
+        console.error("Failed to mark order as fully finished:", error);
+        const detail = error instanceof Error ? error.message.split("\n")[0] : "";
+        return {
+            success: false as const,
+            error: detail
+                ? `Failed to mark order as fully finished: ${detail}`
+                : "Failed to mark order as fully finished",
+        };
     }
 }

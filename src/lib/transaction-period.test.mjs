@@ -64,7 +64,7 @@ test("date filter covers whole days and period length", () => {
 });
 
 test("fund bucket windows end with the selected month", async () => {
-    const { bucketWindow, monthsInWindow, normalizeBucketPeriod, bucketPeriodLabel } = await import("./transaction-period.ts");
+    const { bucketWindow, monthsInWindow, normalizeBucketPeriod, bucketPeriodLabel, parseSinceDate } = await import("./transaction-period.ts");
     // current month (today 30 Nov): day periods end today, month periods are whole months
     assert.deepEqual(bucketWindow("1m", 2026, 10, today), { from: "2026-11-01", to: "2026-11-30" });
     assert.deepEqual(bucketWindow("30d", 2026, 10, today), { from: "2026-11-01", to: "2026-11-30" });
@@ -73,6 +73,14 @@ test("fund bucket windows end with the selected month", async () => {
     // mid-month: day periods stop at today
     assert.deepEqual(bucketWindow("30d", 2026, 10, "2026-11-10"), { from: "2026-10-12", to: "2026-11-10" });
     assert.deepEqual(bucketWindow("1m", 2026, 10, "2026-11-10"), { from: "2026-11-01", to: "2026-11-30" });
+    // starting date to today
+    assert.equal(parseSinceDate("since:2026-10-15"), "2026-10-15");
+    assert.equal(parseSinceDate("since:2026-02-30"), null);
+    assert.equal(normalizeBucketPeriod("since:2026-10-15"), "since:2026-10-15");
+    assert.equal(normalizeBucketPeriod("since:bad-date"), "1m");
+    assert.deepEqual(bucketWindow("since:2026-10-15", 2026, 10, "2026-11-10"), { from: "2026-10-15", to: "2026-11-10" });
+    assert.deepEqual(bucketWindow("since:2026-09-20", 2026, 9, today), { from: "2026-09-20", to: "2026-10-31" });
+    assert.equal(bucketPeriodLabel("since:2026-10-15"), "From 15 Oct 2026");
     // a past month: periods end on its last day
     assert.deepEqual(bucketWindow("90d", 2026, 7, today), { from: "2026-06-03", to: "2026-08-31" });
     assert.deepEqual(monthsInWindow("2026-11-15", "2027-01-31"), [{ month: 10, year: 2026 }, { month: 11, year: 2026 }, { month: 0, year: 2027 }]);

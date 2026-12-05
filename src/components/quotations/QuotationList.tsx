@@ -9,6 +9,8 @@ import { Plus, Printer, Trash2, MessageSquare, Bell } from "lucide-react";
 import Link from "next/link";
 import { deleteQuotation } from "@/lib/actions/quotation-actions";
 import QuotationPrint from "./QuotationPrint";
+import { QuotationStatusSelect } from "./QuotationStatusSelect";
+import { OrderProgressDialog } from "./OrderProgressDialog";
 import { DownloadClientFileButton } from "@/components/leads/ClientFileButton";
 import { formatDate, formatCurrency } from "@/lib/utils";
 
@@ -149,12 +151,20 @@ export default function QuotationList({ initialQuotations }: QuotationListProps)
                                             ₹{formatCurrency(Math.round(quotation.subtotal + (quotation.tax || 0) - (quotation.discount || 0)))}
                                         </td>
                                         <td className="px-4 py-3">
-                                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${quotation.status === 'ACCEPTED' ? 'bg-green-100 text-green-800' :
-                                                quotation.status === 'SENT' ? 'bg-blue-100 text-blue-800' :
-                                                    'bg-zinc-100 text-zinc-800'
-                                                }`}>
-                                                {quotation.status}
-                                            </span>
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <QuotationStatusSelect
+                                                    quotationId={quotation.id}
+                                                    currentStatus={quotation.status}
+                                                />
+                                                <OrderProgressDialog
+                                                    quotationId={quotation.id}
+                                                    orderNumber={quotation.number}
+                                                    customerName={quotation.lead.name}
+                                                    currentStatus={quotation.status}
+                                                    initialProgress={quotation.orderProgress}
+                                                    initialDeadline={quotation.deadline}
+                                                />
+                                            </div>
                                         </td>
                                         <td className="px-4 py-3 text-right space-x-2">
                                             <Button

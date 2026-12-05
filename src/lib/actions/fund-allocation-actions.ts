@@ -12,7 +12,7 @@ import {
     type BucketAllocation,
     type FundBucketConfig,
 } from "@/lib/fund-allocation";
-import { DEFAULT_BUCKET_PERIOD, bucketWindow, monthsInWindow, normalizeBucketPeriod } from "@/lib/transaction-period";
+import { DEFAULT_BUCKET_PERIOD, bucketWindow, monthsInWindow, normalizeBucketPeriod, parseSinceDate } from "@/lib/transaction-period";
 import { businessNow } from "@/lib/staff-attendance";
 
 // Financial data: admin only, same rule as the monthly balance widget.
@@ -43,8 +43,6 @@ async function loadBuckets(): Promise<FundBucketConfig[]> {
 
 const dayStart = (key: string) => { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d, 0, 0, 0, 0); };
 const dayEnd = (key: string) => { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d, 23, 59, 59, 999); };
-/** Prisma filter for the transfer records of every month a window touches. */
-const transferMonths = (from: string, to: string) => ({ OR: monthsInWindow(from, to).map((m) => ({ month: m.month, year: m.year })) });
 
 export type FundAllocationResult =
     | { ok: true; summary: AllocationSummary; month: number; year: number }
@@ -68,9 +66,12 @@ export async function getFundAllocation(month: number, year: number): Promise<Fu
             ...periods.map(async (period) => {
                 const w = bucketWindow(period, year, month, today);
                 const inPeriod = buckets.filter((b) => (b.period ?? DEFAULT_BUCKET_PERIOD) === period);
+                const months = monthsInWindow(w.from, w.to);
                 const [totals, transfers] = await Promise.all([
-                    period === DEFAULT_BUCKET_PERIOD ? null : totalsFor(w.from, w.to),
-                    db.fundTransfer.findMany({ where: { bucketId: { in: inPeriod.map((b) => b.id!) }, ...transferMonths(w.from, w.to) }, select: { bucketId: true, amount: true } }),
+                    w.from > w.to ? [] : period === DEFAULT_BUCKET_PERIOD ? null : totalsFor(w.from, w.to),
+                    months.length === 0
+                        ? []
+                        : db.fundTransfer.findMany({ where: { bucketId: { in: inPeriod.map((b) => b.id!) }, OR: months }, select: { bucketId: true, amount: true } }),
                 ]);
                 const moved: Record<string, number> = {};
                 for (const t of transfers) moved[t.bucketId] = (moved[t.bucketId] || 0) + t.amount;
@@ -116,15 +117,18 @@ export async function getBucketTransactions(bucketId: string, month: number, yea
         const bucket = await db.fundBucket.findUnique({ where: { id: bucketId } });
         if (!bucket) return { ok: false, error: "Bucket not found." };
         const { from, to } = bucketWindow(bucket.period, year, month, businessNow().date);
+        const months = monthsInWindow(from, to);
         const [spent, transfers] = await Promise.all([
-            bucket.categories.length > 0
+            bucket.categories.length > 0 && from <= to
                 ? db.transaction.findMany({
                     where: { type: "EXPENSE", category: { in: bucket.categories }, date: { gte: dayStart(from), lte: dayEnd(to) } },
                     orderBy: { date: "desc" },
                     select: { id: true, date: true, category: true, description: true, amount: true },
                 })
                 : [],
-            db.fundTransfer.findMany({ where: { bucketId, ...transferMonths(from, to) }, orderBy: [{ year: "desc" }, { month: "desc" }] }),
+            months.length === 0
+                ? []
+                : db.fundTransfer.findMany({ where: { bucketId, OR: months }, orderBy: [{ year: "desc" }, { month: "desc" }] }),
         ]);
         return {
             ok: true,
@@ -145,8 +149,15 @@ const BucketSchema = z.object({
     percent: z.coerce.number(),
     kind: z.enum(["SPEND", "SAVE"]),
     categories: z.array(z.string().trim().min(1).max(60)).max(50),
-    // "1m" (selected month), "<n>d" up to ~10 years, "<n>m" up to 10 years
-    period: z.string().regex(/^(\d{1,4}d|\d{1,3}m)$/, "Pick a valid period").optional().default(DEFAULT_BUCKET_PERIOD),
+    // "1m" (selected month), "<n>d" up to ~10 years, "<n>m" up to 10 years, or "since:YYYY-MM-DD"
+    period: z
+        .string()
+        .refine(
+            (v) => /^(\d{1,4}d|\d{1,3}m)$/.test(v) || parseSinceDate(v) !== null,
+            "Pick a valid period"
+        )
+        .optional()
+        .default(DEFAULT_BUCKET_PERIOD),
 });
 
 export async function saveFundBuckets(input: unknown): Promise<{ ok: true } | { ok: false; error: string }> {

@@ -14,6 +14,8 @@ export interface Quotation {
     discountCode?: string | null;
     discountType: string;
     services?: any; // Array of { label: string, enabled: boolean }
+    deadline?: Date | string | null;
+    orderProgress?: unknown;
     createdAt: Date;
     updatedAt: Date;
 }

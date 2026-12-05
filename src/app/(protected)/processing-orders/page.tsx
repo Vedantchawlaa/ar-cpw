@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { formatDate, formatCurrency } from "@/lib/utils";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { DownloadClientFileButton } from "@/components/leads/ClientFileButton";
+import { OrderProgressDialog } from "@/components/quotations/OrderProgressDialog";
 
 export default function ProcessingOrdersPage() {
     const router = useRouter();
@@ -47,22 +48,23 @@ export default function ProcessingOrdersPage() {
         }
     };
 
-    // Filter orders based on date range
+    // Filter orders based on date range, status, and search term
     const filteredOrders = orders.filter((item) => {
-        if (!startDate && !endDate) return true;
-        const itemDate = new Date(item.date);
-        itemDate.setHours(0, 0, 0, 0);
+        if (startDate || endDate) {
+            const itemDate = new Date(item.date);
+            itemDate.setHours(0, 0, 0, 0);
 
-        if (startDate) {
-            const start = new Date(startDate);
-            start.setHours(0, 0, 0, 0);
-            if (itemDate < start) return false;
-        }
+            if (startDate) {
+                const start = new Date(startDate);
+                start.setHours(0, 0, 0, 0);
+                if (itemDate < start) return false;
+            }
 
-        if (endDate) {
-            const end = new Date(endDate);
-            end.setHours(23, 59, 59, 999);
-            if (itemDate > end) return false;
+            if (endDate) {
+                const end = new Date(endDate);
+                end.setHours(23, 59, 59, 999);
+                if (itemDate > end) return false;
+            }
         }
 
         const status = String(item.status || '').toUpperCase().trim();
@@ -185,12 +187,21 @@ export default function ProcessingOrdersPage() {
                                             </td>
                                             <td className="px-4 py-3 text-right font-bold">₹{formatCurrency(Math.round(item.total))}</td>
                                             <td className="px-4 py-3 text-center">
-                                                <div className="flex items-center justify-center gap-2">
+                                                <div className="flex flex-wrap items-center justify-center gap-2">
+                                                    <OrderProgressDialog
+                                                        quotationId={item.id}
+                                                        orderNumber={item.number}
+                                                        customerName={item.lead?.name}
+                                                        currentStatus={item.status}
+                                                        initialProgress={item.orderProgress}
+                                                        initialDeadline={item.deadline}
+                                                        onSaved={() => fetchData()}
+                                                    />
                                                     <Button variant="outline" size="sm" onClick={() => router.push(`/quotations/${item.id}`)}>
                                                         View
                                                     </Button>
                                                     {item.leadId && <DownloadClientFileButton leadId={item.leadId} look="icon" variant="outline" />}
-                                                    {item.status !== 'COMPLETED' && (
+                                                    {item.status !== 'COMPLETED' && item.status !== 'DELIVERED' && (
                                                         <Button
                                                             size="sm"
                                                             className="bg-green-600 hover:bg-green-700 text-white flex items-center gap-1"

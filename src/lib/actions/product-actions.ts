@@ -4,6 +4,7 @@ import prisma from "@/lib/db";
 import { Product } from "@/lib/types/quotation";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
+import { getStaffSession } from "@/lib/staff-auth";
 import { z } from "zod";
 import * as productService from "@/lib/services/product-service";
 
@@ -16,6 +17,9 @@ const ReviewSchema = z.object({
 
 export async function getProducts() {
     try {
+        if (!(await getStaffSession())) {
+            return { success: false, error: "Unauthorized" };
+        }
         const products = await productService.listProducts();
         return { success: true, data: products as Product[] };
     } catch (error: any) {
@@ -27,6 +31,9 @@ export async function getProducts() {
 export async function upsertProduct(name: string, rate: number, stockQuantity: number = 0, category: string = "") {
     if (!name) return { success: false, error: "Name is required" };
     try {
+        if (!(await getStaffSession())) {
+            return { success: false, error: "Unauthorized" };
+        }
         await productService.upsertProduct(name, rate, stockQuantity, category);
         revalidatePath("/products");
         revalidatePath("/quotations/new");
@@ -40,6 +47,9 @@ export async function upsertProduct(name: string, rate: number, stockQuantity: n
 
 export async function updateProduct(id: string, data: { name: string; rate: number }) {
     try {
+        if (!(await getStaffSession())) {
+            return { success: false, error: "Unauthorized" };
+        }
         await productService.updateProduct(id, data);
         return { success: true };
     } catch (error) {
@@ -50,6 +60,9 @@ export async function updateProduct(id: string, data: { name: string; rate: numb
 
 export async function deleteProduct(id: string) {
     try {
+        if (!(await getStaffSession())) {
+            return { success: false, error: "Unauthorized" };
+        }
         await productService.deleteProduct(id);
         return { success: true };
     } catch (error) {
@@ -83,6 +96,9 @@ export async function getProductById(id: string) {
 
 export async function getAllProducts() {
     try {
+        if (!(await getStaffSession())) {
+            return [];
+        }
         const products = await (prisma as any).product.findMany({
             orderBy: { createdAt: "desc" },
         });

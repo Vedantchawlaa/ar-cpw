@@ -77,7 +77,7 @@ export function MobileNav({ role, userName, reminderCount = 0 }: MobileNavProps)
             href: "/processing-orders",
             icon: FileText,
             label: "Orders",
-            adminOnly: true,
+            adminOnly: false,
         },
         {
             href: "/sales",

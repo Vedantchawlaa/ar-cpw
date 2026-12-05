@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { parseMeasurementDocumentWithAi } from "@/lib/ai-measurement-parser";
+import { requireStaffApiSession } from "@/lib/staff-auth";
 
 const SUPPORTED_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"];
 
 export async function POST(request: NextRequest) {
+    const authCheck = await requireStaffApiSession();
+    if (!authCheck.ok) return authCheck.response;
+
     try {
         const data = await request.formData();
         const file: File | null = data.get("file") as unknown as File;

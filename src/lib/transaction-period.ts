@@ -145,23 +145,37 @@ export function periodDays(p: Period): number | null {
 }
 
 // ── fund allocation: each bucket can look at its own period ─────────────
-/** Bucket periods: "1m" = the selected month, "<n>d" = last n days, "<n>m" = last n calendar months. */
+/** Bucket periods: "1m" = selected month, "<n>d" = last n days, "<n>m" = last n months, "since:YYYY-MM-DD" = from date to today. */
 export const DEFAULT_BUCKET_PERIOD = "1m";
 
+export function parseSinceDate(value: string | null | undefined): string | null {
+    if (typeof value !== "string" || !value.startsWith("since:")) return null;
+    const key = value.slice("since:".length);
+    return isDateKey(key) ? key : null;
+}
+
 export function normalizeBucketPeriod(value: string | null | undefined): string {
+    const since = parseSinceDate(value);
+    if (since) return `since:${since}`;
     const span = parseSpan(value);
     return span && span.unit !== "w" ? spanKey(span) : DEFAULT_BUCKET_PERIOD;
 }
 
 /**
  * The dates a bucket covers when viewing `month` (0-11) of `year`. Month periods are whole
- * calendar months ending with the selected month. Day periods end on the selected month's
- * last day, or today while that month is still running.
+ * calendar months ending with the selected month. Day and "since:YYYY-MM-DD" periods end on the
+ * selected month's last day, or today while that month is still running.
  */
 export function bucketWindow(period: string, year: number, month: number, today: string): { from: string; to: string } {
-    const span = parseSpan(normalizeBucketPeriod(period))!;
+    const normalized = normalizeBucketPeriod(period);
     const monthStart = `${year}-${String(month + 1).padStart(2, "0")}-01`;
     const monthEnd = lastOfMonth(monthStart);
+    const since = parseSinceDate(normalized);
+    if (since) {
+        const to = today >= monthStart && today < monthEnd ? today : monthEnd;
+        return { from: since, to };
+    }
+    const span = parseSpan(normalized)!;
     const anchor = span.unit === "m" ? monthEnd : today >= monthStart && today < monthEnd ? today : monthEnd;
     const w = windowEndingToday(span, anchor);
     return { from: w.from, to: w.to };
@@ -179,10 +193,15 @@ export function monthsInWindow(from: string, to: string): { month: number; year:
     return out;
 }
 
-/** "This month", "Last 90 days", "Last 3 months". */
+/** "This month", "Last 90 days", "Last 3 months", "From 15 Nov 2026". */
 export function bucketPeriodLabel(period: string): string {
     const key = normalizeBucketPeriod(period);
     if (key === DEFAULT_BUCKET_PERIOD) return "This month";
+    const since = parseSinceDate(key);
+    if (since) {
+        const [y, m, d] = since.split("-").map(Number);
+        return `From ${d} ${MONTHS_SHORT[m - 1]} ${y}`;
+    }
     const span = parseSpan(key)!;
     return `Last ${span.n} ${span.unit === "d" ? (span.n === 1 ? "day" : "days") : span.n === 1 ? "month" : "months"}`;
 }

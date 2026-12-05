@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { auth } from "@/auth";
+import { getStaffSession } from "@/lib/staff-auth";
 import * as leadService from "@/lib/services/lead-service";
 import { toActor } from "@/lib/services/types";
 
@@ -23,7 +23,7 @@ function parseLeadForm(formData: FormData): leadService.LeadInput {
 
 export async function getLeads() {
     try {
-        const session = await auth();
+        const session = await getStaffSession();
         if (!session?.user) return [];
 
         return await leadService.listLeads(toActor(session.user));
@@ -35,7 +35,7 @@ export async function getLeads() {
 
 export async function createLead(formData: FormData) {
     try {
-        const session = await auth();
+        const session = await getStaffSession();
         if (!session?.user) return { success: false, error: "Unauthorized" };
 
         await leadService.createLead(toActor(session.user), parseLeadForm(formData));
@@ -51,7 +51,7 @@ export async function createLead(formData: FormData) {
 
 export async function updateLead(id: string, formData: FormData) {
     try {
-        const session = await auth();
+        const session = await getStaffSession();
         if (!session?.user) return { success: false, error: "Unauthorized" };
 
         const result = await leadService.updateLead(toActor(session.user), id, parseLeadForm(formData));
@@ -67,7 +67,7 @@ export async function updateLead(id: string, formData: FormData) {
 
 export async function deleteLead(id: string) {
     try {
-        const session = await auth();
+        const session = await getStaffSession();
         if (!session?.user) return { success: false, error: "Unauthorized" };
 
         const result = await leadService.deleteLead(toActor(session.user), id);
@@ -83,7 +83,7 @@ export async function deleteLead(id: string) {
 
 export async function getLeadById(id: string) {
     try {
-        const session = await auth();
+        const session = await getStaffSession();
         if (!session?.user) return null;
 
         return await leadService.getLeadById(toActor(session.user), id);

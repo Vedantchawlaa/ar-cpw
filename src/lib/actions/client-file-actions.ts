@@ -2,7 +2,7 @@
 
 import { leadAccessWhere } from "@/lib/services/lead-service";
 import { revalidatePath } from "next/cache";
-import { auth } from "@/auth";
+import { getStaffSession } from "@/lib/staff-auth";
 import db from "@/lib/db";
 import * as leadService from "@/lib/services/lead-service";
 import * as stockService from "@/lib/services/stock-service";
@@ -69,7 +69,7 @@ export interface ClientFileListRow {
 
 /** Every client the user can see, with what their file will contain. */
 export async function getClientFileList(): Promise<ClientFileListRow[]> {
-    const session = await auth();
+    const session = await getStaffSession();
     if (!session?.user) return [];
     const actor = toActor(session.user);
     try {
@@ -123,7 +123,7 @@ function measurementPhotos(data: any, general: string[]): { label: string; url: 
 }
 
 export async function getClientFileData(leadId: string): Promise<{ ok: true; data: ClientFileData } | { ok: false; error: string }> {
-    const session = await auth();
+    const session = await getStaffSession();
     if (!session?.user) return { ok: false, error: "Please sign in again." };
 
     try {
@@ -222,7 +222,7 @@ export interface CurtainStyleChange {
  * changes only these two fields, so other edits to the measurement are kept.
  */
 export async function updateCurtainStyles(leadId: string, changes: CurtainStyleChange[]): Promise<{ ok: true } | { ok: false; error: string }> {
-    const session = await auth();
+    const session = await getStaffSession();
     if (!session?.user) return { ok: false, error: "Please sign in again." };
     const valid = changes.every(
         (c) => typeof c.itemId === "string" &&

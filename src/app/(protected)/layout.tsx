@@ -1,11 +1,23 @@
+import { redirect } from "next/navigation";
+import { auth } from "@/auth";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 
-export default function DashboardLayout({
+export default async function DashboardLayout({
     children,
 }: {
     children: React.ReactNode;
 }) {
+    const session = await auth();
+    if (!session?.user) {
+        redirect("/login");
+    }
+
+    const role = (session.user as { role?: string }).role;
+    if (role === "customer") {
+        redirect("/shop");
+    }
+
     return (
         <div className="flex min-h-screen w-full flex-col md:grid md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
             <Sidebar />

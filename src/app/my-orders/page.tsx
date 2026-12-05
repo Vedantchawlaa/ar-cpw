@@ -1,16 +1,21 @@
-import { auth } from "@/auth";
 import { redirect } from "next/navigation";
-import { getMyOrders } from "@/lib/actions/my-orders-actions";
+import { getMyAccountOrders } from "@/lib/actions/my-orders-actions";
 import { MyOrdersClient } from "@/components/orders/MyOrdersClient";
 
-export default async function MyOrdersPage() {
-    const session = await auth();
+export const dynamic = "force-dynamic";
 
-    if (!session?.user?.email) {
-        redirect("/login");
+export default async function MyOrdersPage() {
+    const data = await getMyAccountOrders();
+
+    if (!data) {
+        redirect("/login?callbackUrl=/my-orders");
     }
 
-    const orders = await getMyOrders(session.user.email);
-
-    return <MyOrdersClient orders={orders} />;
+    return (
+        <MyOrdersClient
+            orders={data.webOrders}
+            linkedEstimates={data.linkedEstimates}
+            isStaff={data.userRole === "admin" || data.userRole === "user"}
+        />
+    );
 }

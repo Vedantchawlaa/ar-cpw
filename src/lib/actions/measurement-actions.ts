@@ -1,13 +1,16 @@
 'use server';
 
 import { revalidatePath } from "next/cache";
-import { auth } from "@/auth";
 import * as measurementService from "@/lib/services/measurement-service";
 import { toActor } from "@/lib/services/types";
+import { getStaffSession } from "@/lib/staff-auth";
 
 // Fetch by Lead ID (for Lead Detail page)
 export async function getMeasurementByLeadId(leadId: string) {
     try {
+        if (!(await getStaffSession())) {
+            return { success: false, error: "Unauthorized" };
+        }
         const measurement = await measurementService.getMeasurementByLeadId(leadId);
         return { success: true, data: measurement };
     } catch (error) {
@@ -19,6 +22,9 @@ export async function getMeasurementByLeadId(leadId: string) {
 // Fetch by Measurement ID (for Standalone page)
 export async function getMeasurementById(id: string) {
     try {
+        if (!(await getStaffSession())) {
+            return { success: false, error: "Unauthorized" };
+        }
         const measurement = await measurementService.getMeasurementById(id);
         return { success: true, data: measurement };
     } catch (error) {
@@ -30,6 +36,9 @@ export async function getMeasurementById(id: string) {
 // Fetch all measurements (for List page)
 export async function getAllMeasurements() {
     try {
+        if (!(await getStaffSession())) {
+            return { success: false, error: "Unauthorized" };
+        }
         const measurements = await measurementService.listMeasurements();
         return { success: true, data: measurements };
     } catch (error) {
@@ -41,6 +50,9 @@ export async function getAllMeasurements() {
 // Unified Save Action
 export async function saveMeasurement(params: measurementService.SaveMeasurementInput) {
     try {
+        if (!(await getStaffSession())) {
+            return { success: false, error: "Unauthorized" };
+        }
         const measurement = await measurementService.saveMeasurement(params);
 
         revalidatePath("/measurements");
@@ -62,6 +74,9 @@ export async function saveMeasurementLegacy(leadId: string, data: any, notes?: s
 // Delete measurement
 export async function deleteMeasurement(id: string) {
     try {
+        if (!(await getStaffSession())) {
+            return { success: false, error: "Unauthorized" };
+        }
         await measurementService.deleteMeasurement(id);
 
         revalidatePath("/measurements");
@@ -74,9 +89,12 @@ export async function deleteMeasurement(id: string) {
 
 export async function generateQuotationFromMeasurement(measurementId: string) {
     try {
-        const session = await auth();
+        const session = await getStaffSession();
+        if (!session?.user) {
+            return { success: false, error: "Unauthorized" };
+        }
         const result = await measurementService.generateQuotationFromMeasurement(
-            session?.user ? toActor(session.user) : null,
+            toActor(session.user),
             measurementId
         );
 
@@ -93,6 +111,9 @@ export async function generateQuotationFromMeasurement(measurementId: string) {
 
 export async function toggleVendorOrder(measurementId: string, type: 'tracks' | 'blinds' | 'curtains', isCompleted: boolean) {
     try {
+        if (!(await getStaffSession())) {
+            return { success: false, error: "Unauthorized" };
+        }
         const result = await measurementService.toggleVendorOrder(measurementId, type, isCompleted);
         if (!result.success) return result;
 

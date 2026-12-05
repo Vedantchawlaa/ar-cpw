@@ -1,12 +1,15 @@
 "use server";
 
 import db from "@/lib/db";
+import { getStaffSession } from "@/lib/staff-auth";
 import { lowStockProducts } from "@/lib/services/stock-service";
 import { formatStockQuantity } from "@/lib/stock-units";
 import { revalidatePath } from "next/cache";
 
 export async function getReminders() {
     try {
+        if (!(await getStaffSession())) return [];
+
         const now = new Date();
         const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
 
@@ -83,6 +86,8 @@ export async function getReminders() {
 
 export async function getUpcomingReminders() {
     try {
+        if (!(await getStaffSession())) return [];
+
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
@@ -122,6 +127,8 @@ export async function getUpcomingReminders() {
 }
 export async function getReminderCount() {
     try {
+        if (!(await getStaffSession())) return 0;
+
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
@@ -162,6 +169,10 @@ export async function getReminderCount() {
 
 export async function completeFollowUp(id: string) {
     try {
+        if (!(await getStaffSession())) {
+            return { success: false, error: "Unauthorized" };
+        }
+
         if (id.startsWith('deadline-')) {
             const quotationId = id.replace('deadline-', '');
             await (db as any).quotation.update({

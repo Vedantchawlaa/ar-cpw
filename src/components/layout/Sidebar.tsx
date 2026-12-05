@@ -88,7 +88,7 @@ export function Sidebar() {
             href: "/processing-orders",
             icon: FileText,
             label: "Orders",
-            adminOnly: true,
+            adminOnly: false,
         },
         {
             href: "/sales",

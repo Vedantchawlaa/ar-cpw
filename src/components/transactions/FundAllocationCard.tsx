@@ -10,27 +10,35 @@ import { EXPENSE_CATEGORIES } from "@/lib/transaction-import";
 import type { AllocationSummary, BucketAllocation, FundBucketConfig } from "@/lib/fund-allocation";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/Dialog";
 import { getBucketTransactions, saveFundBuckets, setFundTransfer, type BucketDetailResult } from "@/lib/actions/fund-allocation-actions";
-import { DEFAULT_BUCKET_PERIOD, bucketPeriodLabel, normalizeBucketPeriod, parseSpan, periodLabel } from "@/lib/transaction-period";
+import { DEFAULT_BUCKET_PERIOD, bucketPeriodLabel, normalizeBucketPeriod, parseSinceDate, parseSpan, periodLabel } from "@/lib/transaction-period";
 
 const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const isMonthly = (b: { period?: string }) => normalizeBucketPeriod(b.period) === DEFAULT_BUCKET_PERIOD;
 /** "2 Sep - 30 Nov 2026" for a bucket's own period. */
-const bucketDates = (b: { from?: string; to?: string }) => (b.from && b.to ? periodLabel({ kind: "window", from: b.from, to: b.to, span: null }) : "");
+const bucketDates = (b: { from?: string; to?: string }) =>
+    b.from && b.to && b.from <= b.to ? periodLabel({ kind: "window", from: b.from, to: b.to, span: null }) : "";
 
-/** Ready-made periods in the editor; anything else is "Custom". */
+/** Ready-made periods in the editor; anything else is "Custom" or "From start date to today". */
 const PERIOD_PRESETS = ["1m", "7d", "15d", "30d", "60d", "90d", "3m", "6m", "12m"];
+
+function localTodayKey(): string {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 
 interface Props {
     summary: AllocationSummary;
     month: number;
     year: number;
     monthLabel: string;
+    today?: string;
 }
 
 const STATUS_BAR = { ok: "bg-emerald-500", near: "bg-amber-500", over: "bg-red-500" } as const;
 
-export function FundAllocationCard({ summary, month, year, monthLabel }: Props) {
+export function FundAllocationCard({ summary, month, year, monthLabel, today }: Props) {
     const [editing, setEditing] = useState(false);
+    const todayKey = today || localTodayKey();
 
     return (
         <Card className="shadow-sm">
@@ -51,7 +59,7 @@ export function FundAllocationCard({ summary, month, year, monthLabel }: Props) 
             </CardHeader>
             <CardContent>
                 {editing ? (
-                    <BucketEditor buckets={summary.buckets} onDone={() => setEditing(false)} />
+                    <BucketEditor buckets={summary.buckets} todayKey={todayKey} onDone={() => setEditing(false)} />
                 ) : (
                     <>
                         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -280,13 +288,25 @@ function BucketDetailDialog({ bucket: b, bucketId, month, year, onClose }: { buc
     );
 }
 
-function BucketEditor({ buckets, onDone }: { buckets: BucketAllocation[]; onDone: () => void }) {
+type PeriodMode = "preset" | "custom" | "since";
+
+function periodModeOf(period: string): PeriodMode {
+    if (parseSinceDate(period) !== null) return "since";
+    return PERIOD_PRESETS.includes(period) ? "preset" : "custom";
+}
+
+function BucketEditor({ buckets, todayKey, onDone }: { buckets: BucketAllocation[]; todayKey: string; onDone: () => void }) {
     const [pending, startTransition] = useTransition();
     const [error, setError] = useState<string | null>(null);
-    const [rows, setRows] = useState<(FundBucketConfig & { percentText: string; period: string; customPeriod: boolean })[]>(
+    const defaultStartDate = `${todayKey.slice(0, 8)}01`;
+    const [bulkStartDate, setBulkStartDate] = useState<string>(() => {
+        const firstSince = buckets.map((b) => parseSinceDate(normalizeBucketPeriod(b.period))).find((d): d is string => !!d);
+        return firstSince ?? defaultStartDate;
+    });
+    const [rows, setRows] = useState<(FundBucketConfig & { percentText: string; period: string; periodMode: PeriodMode })[]>(
         buckets.map((b) => {
             const period = normalizeBucketPeriod(b.period);
-            return { id: b.id, name: b.name, percent: b.percent, percentText: String(b.percent), kind: b.kind, categories: [...b.categories], period, customPeriod: !PERIOD_PRESETS.includes(period) };
+            return { id: b.id, name: b.name, percent: b.percent, percentText: String(b.percent), kind: b.kind, categories: [...b.categories], period, periodMode: periodModeOf(period) };
         }),
     );
 
@@ -294,6 +314,16 @@ function BucketEditor({ buckets, onDone }: { buckets: BucketAllocation[]; onDone
     const total = Math.round(rows.reduce((s, r) => s + (Number(r.percentText) || 0), 0) * 100) / 100;
     const update = (i: number, patch: Partial<(typeof rows)[number]>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
     const ownerOf = (category: string) => rows.findIndex((r) => r.categories.includes(category));
+
+    const applyStartDateToAll = () => {
+        if (!bulkStartDate || bulkStartDate > todayKey) {
+            setError(`Pick a valid start date on or before today (${todayKey}).`);
+            return;
+        }
+        setError(null);
+        const targetPeriod = `since:${bulkStartDate}`;
+        setRows((rs) => rs.map((r) => ({ ...r, period: targetPeriod, periodMode: "since" })));
+    };
 
     const toggleCategory = (i: number, category: string) => {
         setRows((rs) =>
@@ -308,8 +338,13 @@ function BucketEditor({ buckets, onDone }: { buckets: BucketAllocation[]; onDone
     const submit = () => {
         setError(null);
         startTransition(async () => {
-            const bad = rows.find((r) => !parseSpan(r.period));
-            if (bad) return setError(`"${bad.name || "A bucket"}" needs a valid period.`);
+            const bad = rows.find((r) => !parseSpan(r.period) && !parseSinceDate(r.period));
+            if (bad) return setError(`"${bad.name || "A bucket"}" needs a valid period or starting date.`);
+            const future = rows.find((r) => {
+                const since = parseSinceDate(r.period);
+                return since !== null && since > todayKey;
+            });
+            if (future) return setError(`"${future.name || "A bucket"}" starting date cannot be after today.`);
             const res = await saveFundBuckets(rows.map((r) => ({ id: r.id, name: r.name, kind: r.kind, categories: r.categories, period: r.period, percent: Number(r.percentText) })));
             if (!res.ok) setError(res.error);
             else onDone();
@@ -318,6 +353,32 @@ function BucketEditor({ buckets, onDone }: { buckets: BucketAllocation[]; onDone
 
     return (
         <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-100 bg-indigo-50/50 px-3 py-2.5 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-slate-700">Split starting date → Today:</span>
+                    <input
+                        type="date"
+                        value={bulkStartDate}
+                        max={todayKey}
+                        onChange={(e) => setBulkStartDate(e.target.value)}
+                        aria-label="Split starting date"
+                        className="h-8 rounded-md border border-input bg-white px-2 text-xs text-slate-900"
+                    />
+                    <Button type="button" variant="outline" size="sm" className="h-8 text-xs bg-white" onClick={applyStartDateToAll}>
+                        Apply to all buckets
+                    </Button>
+                </div>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 text-xs text-slate-600"
+                    onClick={() => setRows((rs) => rs.map((r) => ({ ...r, period: DEFAULT_BUCKET_PERIOD, periodMode: "preset" })))}
+                >
+                    Reset all to this month
+                </Button>
+            </div>
+
             {rows.map((r, i) => (
                 <div key={r.id ?? `new-${i}`} className="rounded-lg border p-3 space-y-3">
                     <div className="flex flex-wrap items-center gap-2">
@@ -336,8 +397,10 @@ function BucketEditor({ buckets, onDone }: { buckets: BucketAllocation[]; onDone
                         </select>
                         <PeriodPicker
                             period={r.period}
-                            custom={r.customPeriod}
-                            onChange={(period, customPeriod) => update(i, { period, customPeriod })}
+                            mode={r.periodMode}
+                            todayKey={todayKey}
+                            defaultStartDate={defaultStartDate}
+                            onChange={(period, periodMode) => update(i, { period, periodMode })}
                         />
                         <Button variant="ghost" size="sm" className="h-9 px-2 text-red-600" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))} title="Remove bucket">
                             <Trash2 className="h-4 w-4" />
@@ -376,7 +439,7 @@ function BucketEditor({ buckets, onDone }: { buckets: BucketAllocation[]; onDone
             ))}
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <Button variant="outline" size="sm" onClick={() => setRows((rs) => [...rs, { name: "", percent: 0, percentText: "0", kind: "SPEND", categories: [], period: DEFAULT_BUCKET_PERIOD, customPeriod: false }])}>
+                <Button variant="outline" size="sm" onClick={() => setRows((rs) => [...rs, { name: "", percent: 0, percentText: "0", kind: "SPEND", categories: [], period: DEFAULT_BUCKET_PERIOD, periodMode: "preset" }])}>
                     <Plus className="mr-1 h-3 w-3" /> Add bucket
                 </Button>
                 <p className={cn("text-sm font-semibold", total === 100 ? "text-emerald-600" : "text-red-600")}>
@@ -384,8 +447,8 @@ function BucketEditor({ buckets, onDone }: { buckets: BucketAllocation[]; onDone
                 </p>
             </div>
             <p className="text-xs text-muted-foreground">
-                <b>Period</b>: how far back a bucket looks, e.g. Salary over 30 days, SIP over 90 days. It ends with the month you are viewing
-                (or today, for day periods in the current month). The bucket&apos;s % is taken of the income in its own period, and its spending is counted over the same days.
+                <b>Period</b>: choose a rolling span (e.g. Salary over 30 days, SIP over 90 days) or pick <b>From start date to today</b> for a fixed split start date. It ends with the month you are viewing
+                (or today, in the current month). The bucket&apos;s % is taken of the income in its own period, and its spending is counted over the same days.
                 Removing a bucket also deletes its record of money moved.
             </p>
 
@@ -398,25 +461,63 @@ function BucketEditor({ buckets, onDone }: { buckets: BucketAllocation[]; onDone
     );
 }
 
-/** Period for one bucket: a preset, or "Custom" with any number of days or months. */
-function PeriodPicker({ period, custom, onChange }: { period: string; custom: boolean; onChange: (period: string, custom: boolean) => void }) {
+/** Period for one bucket: a preset, a starting date up to today, or "Custom" N days/months. */
+function PeriodPicker({
+    period,
+    mode,
+    todayKey,
+    defaultStartDate,
+    onChange,
+}: {
+    period: string;
+    mode: PeriodMode;
+    todayKey: string;
+    defaultStartDate: string;
+    onChange: (period: string, mode: PeriodMode) => void;
+}) {
+    const sinceDate = parseSinceDate(period) ?? defaultStartDate;
     const span = parseSpan(period);
     const n = span ? span.n : 1;
     const unit = span?.unit === "d" ? "d" : "m";
     return (
-        <div className="flex items-center gap-1" title="How far back this bucket looks">
+        <div className="flex flex-wrap items-center gap-1" title="Period this bucket tracks">
             <select
-                value={custom ? "custom" : period}
-                onChange={(e) => (e.target.value === "custom" ? onChange(period, true) : onChange(e.target.value, false))}
+                value={mode === "preset" ? period : mode}
+                onChange={(e) => {
+                    const v = e.target.value;
+                    if (v === "custom") {
+                        onChange(span ? period : DEFAULT_BUCKET_PERIOD, "custom");
+                    } else if (v === "since") {
+                        onChange(`since:${sinceDate}`, "since");
+                    } else {
+                        onChange(v, "preset");
+                    }
+                }}
                 className="h-9 rounded-md border border-input bg-background px-2 text-sm"
                 aria-label="Period"
             >
                 {PERIOD_PRESETS.map((p) => (
                     <option key={p} value={p}>{p === DEFAULT_BUCKET_PERIOD ? "Period: this month" : bucketPeriodLabel(p)}</option>
                 ))}
+                <option value="since">From start date to today…</option>
                 <option value="custom">Custom…</option>
             </select>
-            {custom && (
+            {mode === "since" && (
+                <>
+                    <input
+                        type="date"
+                        value={sinceDate}
+                        max={todayKey}
+                        onChange={(e) => {
+                            if (e.target.value) onChange(`since:${e.target.value}`, "since");
+                        }}
+                        aria-label="Starting date"
+                        className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                    />
+                    <span className="text-xs font-medium text-slate-500 whitespace-nowrap">to Today</span>
+                </>
+            )}
+            {mode === "custom" && (
                 <>
                     <Input
                         type="number"
@@ -425,12 +526,12 @@ function PeriodPicker({ period, custom, onChange }: { period: string; custom: bo
                         value={n}
                         onChange={(e) => {
                             const v = Math.max(1, Math.min(unit === "d" ? 3650 : 120, parseInt(e.target.value, 10) || 1));
-                            onChange(`${v}${unit}`, true);
+                            onChange(`${v}${unit}`, "custom");
                         }}
                         className="h-9 w-20"
                         aria-label="How many"
                     />
-                    <select value={unit} onChange={(e) => onChange(`${n}${e.target.value}`, true)} className="h-9 rounded-md border border-input bg-background px-2 text-sm" aria-label="Unit">
+                    <select value={unit} onChange={(e) => onChange(`${n}${e.target.value}`, "custom")} className="h-9 rounded-md border border-input bg-background px-2 text-sm" aria-label="Unit">
                         <option value="d">days</option>
                         <option value="m">months</option>
                     </select>

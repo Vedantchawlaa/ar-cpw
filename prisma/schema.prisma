@@ -74,8 +74,10 @@ model Quotation {
   receivedAmount  Float           @default(0)
   previousBalance Float           @default(0)
   deadline        DateTime?
-  lead            Lead            @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  orderProgress   Json?
+  lead            Lead             @relation(fields: [leadId], references: [id], onDelete: Cascade)
   items           QuotationItem[]
+  linkedEstimates LinkedEstimate[]
 
   @@schema("public")
 }
@@ -201,10 +203,27 @@ model User {
   plannerTopics PlannerTopic[]
   calls         CallLog[]
   followUps     LeadFollowUp[]    @relation("FollowUpAssignee")
-  workSessions  WorkSession[]
-  workEvents    WorkStatusEvent[]
+  workSessions    WorkSession[]
+  workEvents      WorkStatusEvent[]
+  linkedEstimates LinkedEstimate[]
 
   @@index([managerId])
+  @@schema("public")
+}
+
+model LinkedEstimate {
+  id          String    @id @default(uuid())
+  userId      String
+  quotationId String
+  linkedName  String
+  linkedPhone String
+  createdAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, quotationId])
+  @@index([userId])
+  @@index([quotationId])
   @@schema("public")
 }
 

@@ -2,7 +2,12 @@
 
 import { z } from "zod";
 import db from "@/lib/db";
+import { getStaffSession } from "@/lib/staff-auth";
 import { revalidatePath } from "next/cache";
+
+async function hasStaffAccess(): Promise<boolean> {
+    return (await getStaffSession()) !== null;
+}
 
 const OrderSchema = z.object({
     customerName: z.string().min(1),
@@ -78,6 +83,10 @@ export async function createOrder(data: z.infer<typeof OrderSchema>) {
 
 export async function getAllOrders() {
     try {
+        if (!(await hasStaffAccess())) {
+            return [];
+        }
+
         const orders = await (db as any).order.findMany({
             include: {
                 items: true
@@ -95,6 +104,10 @@ export async function getAllOrders() {
 
 export async function updateOrderStatus(orderId: string, status: string) {
     try {
+        if (!(await hasStaffAccess())) {
+            return { success: false, error: "Unauthorized" };
+        }
+
         const order = await (db as any).order.update({
             where: { id: orderId },
             data: { status }

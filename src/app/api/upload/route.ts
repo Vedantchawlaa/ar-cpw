@@ -1,13 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { saveAttachment } from "@/lib/services/file-service";
+import { requireStaffApiSession } from "@/lib/staff-auth";
 
 export async function POST(request: NextRequest) {
+    const authCheck = await requireStaffApiSession();
+    if (!authCheck.ok) return authCheck.response;
+
     try {
         const data = await request.formData();
         const file: File | null = data.get("file") as unknown as File;
 
-        if (!file) {
-            return NextResponse.json({ success: false, error: "No file uploaded" }, { status: 400 });
+        if (!file || typeof file.arrayBuffer !== "function" || file.size === 0) {
+            return NextResponse.json({ success: false, error: "No valid file uploaded" }, { status: 400 });
         }
 
         // Save to database instead of filesystem
@@ -18,12 +22,13 @@ export async function POST(request: NextRequest) {
             success: true,
             url: attachment.url
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : "Unknown error";
         console.error("Error saving file to database:", error);
         return NextResponse.json({
             success: false,
             error: "Failed to save file",
-            details: error.message
+            details: message
         }, { status: 500 });
     }
 }

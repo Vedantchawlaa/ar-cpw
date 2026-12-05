@@ -16,11 +16,16 @@ export async function GET(
             return new NextResponse("File not found", { status: 404 });
         }
 
+        const safeAscii = attachment.filename
+            .replace(/[^\x20-\x7E]/g, "_")
+            .replace(/["\\\r\n]/g, "_");
+        const encodedUtf8 = encodeURIComponent(attachment.filename);
+
         // Return the binary data with correct headers
         return new NextResponse(new Uint8Array(attachment.data), {
             headers: {
-                "Content-Type": attachment.mimeType,
-                "Content-Disposition": `inline; filename="${attachment.filename}"`,
+                "Content-Type": attachment.mimeType || "application/octet-stream",
+                "Content-Disposition": `inline; filename="${safeAscii}"; filename*=UTF-8''${encodedUtf8}`,
                 "Cache-Control": "public, max-age=31536000, immutable",
             },
         });
