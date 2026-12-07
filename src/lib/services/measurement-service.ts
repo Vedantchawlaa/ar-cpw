@@ -218,6 +218,59 @@ export async function generateQuotationFromMeasurement(actor: Actor | null, meas
                     }
                 }
 
+                // Process Fabric Blind items (main fabric, optional backing same mtr, roman channel)
+                if (item.type === 'Fabric Blind') {
+                    const fabricQty = parseFloat(item.fabricRequired || "0");
+                    if (item.fabricProduct && fabricQty > 0) {
+                        const fabricProduct = await (db as any).product.findUnique({
+                            where: { id: item.fabricProduct }
+                        });
+                        if (fabricProduct) {
+                            quotationItems.push({
+                                description: `${fabricProduct.name} - ${item.name} (${room.name}, ${floor.name})`,
+                                quantity: fabricQty,
+                                rate: fabricProduct.rate,
+                                amount: fabricQty * fabricProduct.rate
+                            });
+                        }
+                    }
+
+                    if (item.backingRequired && item.backingProduct) {
+                        const backingQty = parseFloat(item.backingFabricRequired || item.fabricRequired || "0");
+                        if (backingQty > 0) {
+                            const backingProduct = await (db as any).product.findUnique({
+                                where: { id: item.backingProduct }
+                            });
+                            if (backingProduct) {
+                                quotationItems.push({
+                                    description: `Backing: ${backingProduct.name} - ${item.name} (${room.name}, ${floor.name})`,
+                                    quantity: backingQty,
+                                    rate: backingProduct.rate,
+                                    amount: backingQty * backingProduct.rate
+                                });
+                            }
+                        }
+                    }
+
+                    if (item.trackRequired !== false && item.trackProduct) {
+                        const trackProduct = await (db as any).product.findUnique({
+                            where: { id: item.trackProduct }
+                        });
+                        if (trackProduct) {
+                            const trackInches = parseFloat(item.trackSize || item.width || "0");
+                            const trackFeet = Math.ceil(trackInches / 12);
+                            if (trackFeet > 0) {
+                                quotationItems.push({
+                                    description: `${trackProduct.name} (${trackInches}") - ${item.name} (${room.name}, ${floor.name})`,
+                                    quantity: trackFeet,
+                                    rate: trackProduct.rate,
+                                    amount: trackFeet * trackProduct.rate
+                                });
+                            }
+                        }
+                    }
+                }
+
                 // Process blind items
                 if (item.type === 'Blind' && item.blindProduct) {
                     const blindProduct = await (db as any).product.findUnique({

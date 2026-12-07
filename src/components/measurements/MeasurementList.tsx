@@ -12,6 +12,7 @@ import { deleteMeasurement, generateQuotationFromMeasurement } from "@/lib/actio
 import { getProducts } from "@/lib/actions/product-actions";
 import { formatDate } from "@/lib/utils";
 import { DownloadClientFileButton } from "@/components/leads/ClientFileButton";
+import { calculateBlindSqft } from "@/lib/client-file";
 import { useRouter } from "next/navigation";
 
 export function MeasurementList({ measurements }: { measurements: any[] }) {
@@ -114,7 +115,7 @@ export function MeasurementList({ measurements }: { measurements: any[] }) {
                         ...room,
                         items: (room.items || []).filter((item: any) =>
                             (item.type === 'Curtain' && typeFilter.curtain) ||
-                            (item.type === 'Blind' && typeFilter.blind)
+                            ((item.type === 'Blind' || item.type === 'Fabric Blind') && typeFilter.blind)
                         )
                     }))
                     .filter((room: any) => room.items.length > 0);
@@ -160,6 +161,22 @@ export function MeasurementList({ measurements }: { measurements: any[] }) {
                                 if (isIncluded) roomSheerFabricMeters += sheerFabric;
                                 productDetails.push(`Sheer: ${productMap[item.sheerFabricProduct] || 'Sheer'} - ${sheerFabric.toFixed(2)}m`);
                             }
+                        } else if (item.type === 'Fabric Blind') {
+                            const mainFabric = parseFloat(item.fabricRequired) || 0;
+                            if (isIncluded) roomMainFabricMeters += mainFabric;
+                            productDetails.push(`Main: ${productMap[item.fabricProduct] || 'Fabric'} - ${mainFabric.toFixed(2)}m`);
+
+                            if (item.backingRequired) {
+                                const backingFabric = parseFloat(item.backingFabricRequired || item.fabricRequired) || 0;
+                                if (isIncluded) roomSheerFabricMeters += backingFabric;
+                                productDetails.push(`Backing: ${productMap[item.backingProduct] || 'Backing'} - ${backingFabric.toFixed(2)}m`);
+                            }
+
+                            const blindArea = parseFloat(item.sqft) || calculateBlindSqft(parseFloat(item.width) || 0, parseFloat(item.height) || 0, parseFloat(item.quantity || '1') || 1);
+                            if (blindArea > 0) {
+                                if (isIncluded) roomBlindSqft += blindArea;
+                                productDetails.push(`Area: ${blindArea.toFixed(2)}sf`);
+                            }
                         } else if (item.type === 'Blind') {
                             const blindArea = parseFloat(item.sqft) || 0;
                             if (isIncluded) roomBlindSqft += blindArea;
@@ -186,10 +203,19 @@ export function MeasurementList({ measurements }: { measurements: any[] }) {
                                 if (isIncluded) roomSheerTrackFeet += sheerTrack.feet;
                                 trackDetails.push(`Sheer: ${productMap[sTrackId] || 'Sheer Track'} - ${sheerTrack.label}`);
                             }
+                        } else if (item.type === 'Fabric Blind' && item.trackRequired !== false) {
+                            const romanTrack = formatTrackSize(parseFloat(item.trackSize || item.width) || 0);
+                            if (isIncluded) roomMainTrackFeet += romanTrack.feet;
+                            trackDetails.push(`Roman Channel: ${productMap[item.trackProduct] || 'Roman Channel'} - ${romanTrack.label}`);
                         }
 
+                        const fabricBlindSqft = item.type === 'Fabric Blind'
+                            ? (parseFloat(item.sqft) || calculateBlindSqft(parseFloat(item.width) || 0, parseFloat(item.height) || 0, parseFloat(item.quantity || '1') || 1))
+                            : 0;
                         const qtyDisplay = item.type === 'Curtain'
                             ? (item.sheerRequired ? `${item.quantity}+${item.sheerQuantity}` : item.quantity)
+                            : item.type === 'Fabric Blind'
+                            ? (fabricBlindSqft > 0 ? `${item.quantity || '1'} (${fabricBlindSqft.toFixed(2)}sf)` : (item.quantity || '1'))
                             : item.sqft || '-';
 
                         if (typeFilter.detailed) {

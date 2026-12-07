@@ -17,25 +17,26 @@ export function PublicHeader() {
     const staffHref = role === "admin" ? "/dashboard" : "/leads";
 
     const navItems = [
+        { href: "/#collections", label: "Collections" },
+        { href: "/#lookbook", label: "Lookbook" },
         { href: "/shop", label: "Shop" },
-        { href: "/shop?category=collections", label: "Our Collection" },
-        { href: "/blog", label: "Blog" },
-        { href: "/about", label: "About Us" },
-        { href: "/contact", label: "Contact Us" },
+        { href: "/blog", label: "Journal" },
+        { href: "/#craft", label: "Atelier" },
+        { href: "/contact", label: "Contact" },
     ];
 
     return (
-        <header className="sticky top-0 z-50 w-full border-b border-slate-100 bg-white/80 backdrop-blur-md">
-            <div className="container flex h-16 max-w-screen-2xl items-center px-4 md:px-6">
+        <header className="sticky top-0 z-50 w-full border-b border-stone-200/80 bg-[#FAF8F5]/90 backdrop-blur-md">
+            <div className="container mx-auto flex h-16 max-w-screen-2xl items-center px-4 md:px-6">
                 <Link className="flex items-center gap-3 group shrink-0" href="/">
                     <img src="/logo.png" alt="Chawla Parde Wala Logo" className="h-10 w-auto transition-transform group-hover:scale-105" />
                     <div className="flex flex-col text-left">
-                        <span className="font-bold text-sm tracking-tight leading-none text-slate-900 uppercase">CHAWLA</span>
-                        <span className="text-[10px] font-medium text-slate-500 tracking-[0.2em] uppercase">PARDE WALA</span>
+                        <span className="font-bold text-sm tracking-tight leading-none text-[#1A1816] uppercase">CHAWLA</span>
+                        <span className="text-[10px] font-medium text-[#7A6F63] tracking-[0.22em] uppercase">PARDE WALA</span>
                     </div>
                 </Link>
 
-                <nav className="hidden lg:flex ml-12 gap-8 items-center">
+                <nav className="hidden lg:flex ml-12 gap-7 items-center" aria-label="Primary">
                     {navItems.map((item) => {
                         const isActive = pathname === item.href;
                         return (
@@ -43,10 +44,10 @@ export function PublicHeader() {
                                 key={item.href}
                                 href={item.href}
                                 className={cn(
-                                    "text-sm font-bold transition-colors uppercase tracking-widest border-b-2 py-1",
+                                    "text-xs font-semibold transition-colors uppercase tracking-[0.18em] border-b-2 py-1 whitespace-nowrap",
                                     isActive
-                                        ? "text-slate-900 border-indigo-600"
-                                        : "text-slate-500 border-transparent hover:text-slate-900 hover:border-slate-200"
+                                        ? "text-[#1A1816] border-[#8B6E4B]"
+                                        : "text-[#5F5850] border-transparent hover:text-[#1A1816] hover:border-[#D5C9B8]"
                                 )}
                             >
                                 {item.label}

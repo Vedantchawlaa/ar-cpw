@@ -26,10 +26,13 @@ interface Product {
 
 interface ShopClientProps {
     products: Product[];
+    initialCategory?: string;
 }
 
-export function ShopClient({ products }: ShopClientProps) {
-    const [selectedCategory, setSelectedCategory] = useState("All");
+export function ShopClient({ products, initialCategory }: ShopClientProps) {
+    const validInitial =
+        initialCategory && CATEGORIES.includes(initialCategory) ? initialCategory : "All";
+    const [selectedCategory, setSelectedCategory] = useState(validInitial);
     const [searchQuery, setSearchQuery] = useState("");
     const [showAddProduct, setShowAddProduct] = useState(false);
     const [cartCount, setCartCount] = useState(0);

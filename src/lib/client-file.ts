@@ -11,15 +11,49 @@
 /** Inches taken off the measured height to get a curtain's final (stitching) height. */
 export const CURTAIN_HEIGHT_DEDUCTION = 2;
 
+/** Rounds raw fabric metres up to the shop's 0.00 / 0.50 m cutting steps. */
+export function roundFabricMeters(raw: number): number {
+    if (!(raw > 0)) return 0;
+    const whole = Math.floor(raw);
+    const decimal = raw - whole;
+    if (decimal === 0) return whole;
+    if (decimal < 0.5) return whole + 0.5;
+    return whole + 1;
+}
+
+/**
+ * Fabric required (metres) for a Fabric Blind:
+ *   ((height + 20) / 39) * ceil(width / 44) * quantity
+ * Rounded to the nearest 0.5m (min 0.5m when > 0).
+ */
+export function calculateFabricBlindMeters(widthInches: number, heightInches: number, quantity = 1): number {
+    if (!(widthInches > 0) || !(heightInches > 0) || !(quantity > 0)) return 0;
+    const widthDrops = Math.max(1, Math.ceil(widthInches / 44));
+    const raw = ((heightInches + 20) / 39) * widthDrops * quantity;
+    return Math.max(0.5, Math.round(raw * 2) / 2);
+}
+
+/**
+ * Area in sq.ft. for a Blind or Fabric Blind:
+ *   max(ceil((width * max(height, 39)) / 144), 11) * quantity
+ */
+export function calculateBlindSqft(widthInches: number, heightInches: number, quantity = 1): number {
+    if (!(widthInches > 0) || !(heightInches > 0) || !(quantity > 0)) return 0;
+    const effectiveHeight = Math.max(heightInches, 39);
+    const calculatedSqft = Math.ceil((widthInches * effectiveHeight) / 144);
+    return Math.max(calculatedSqft, 11) * quantity;
+}
+
 export interface WindowRow {
     itemId: string;
     floor: string;
     room: string;
     window: string;
-    type: string; // Curtain | Blind
+    type: string; // Curtain | Blind | Fabric Blind
     width: string;
     height: string;
     quantity: string;
+    sqft?: string;
     curtainType: string;
     mount: string;
     track: string; // "120\"" or "No"
@@ -29,6 +63,9 @@ export interface WindowRow {
     trackProductId?: string;
     blindProductId?: string;
     fabricRequired: string;
+    backingRequired?: boolean;
+    backingProductId?: string;
+    backingFabricRequired?: string;
     ties: boolean;
     optional: boolean;
     optionalIncluded: boolean;
@@ -76,6 +113,7 @@ export interface BlindRow {
     window: string;
     width: string;
     height: string;
+    sqft?: string;
     productId?: string;
     vendor: string;
     shade: string;
@@ -141,10 +179,31 @@ export function buildJobSummary(data: any): JobSummary {
             for (const item of room.items || []) {
                 const where = { floor: String(floor.name || "").trim(), room: String(room.name || "").trim(), window: String(item.name || "").trim() };
                 const isCurtain = item.type === "Curtain";
-                const hasTrack = isCurtain && item.trackRequired !== false;
-                const mount = item.mountType || (isCurtain ? "Ceiling" : "-"); // default: ceiling
+                const isFabricBlind = item.type === "Fabric Blind";
+                const hasTrack = (isCurtain || isFabricBlind) && item.trackRequired !== false;
+                const mount = item.mountType || (isCurtain || isFabricBlind ? "Ceiling" : "-"); // default: ceiling
                 const optional = !!item.optional;
                 const optionalIncluded = isMeasurementItemIncluded(item);
+                const mainFabricReq = item.fabricRequired
+                    ? String(item.fabricRequired)
+                    : isFabricBlind
+                    ? (() => {
+                          const calc = calculateFabricBlindMeters(num(item.width), num(item.height), num(item.quantity || "1") || 1);
+                          return calc > 0 ? calc.toFixed(2) : "-";
+                      })()
+                    : "-";
+                const backingRequired = isFabricBlind && !!item.backingRequired;
+                const backingFabricReq = backingRequired
+                    ? String(item.backingFabricRequired || (mainFabricReq !== "-" ? mainFabricReq : ""))
+                    : undefined;
+                const blindSqft = (item.type === "Blind" || isFabricBlind)
+                    ? (item.sqft
+                        ? String(item.sqft)
+                        : (() => {
+                              const calc = calculateBlindSqft(num(item.width), num(item.height), num(item.quantity || "1") || 1);
+                              return calc > 0 ? calc.toFixed(2) : undefined;
+                          })())
+                    : undefined;
 
                 windows.push({
                     itemId: item.id,
@@ -153,18 +212,26 @@ export function buildJobSummary(data: any): JobSummary {
                     width: inch(item.width),
                     height: inch(item.height),
                     quantity: String(item.quantity || "1"),
-                    curtainType: isCurtain ? item.curtainType || "Pinch Pleat" : "-",
-                    mount: isCurtain ? mount : "-",
-                    track: !isCurtain ? "-" : hasTrack ? inch(item.trackSize || item.width) : "No",
+                    sqft: blindSqft,
+                    curtainType: isCurtain ? item.curtainType || "Pinch Pleat" : isFabricBlind ? "Roman Channel" : "-",
+                    mount: isCurtain || isFabricBlind ? mount : "-",
+                    track: !(isCurtain || isFabricBlind) ? "-" : hasTrack ? inch(item.trackSize || item.width) : "No",
                     sheer: isCurtain && item.sheerRequired
                         ? `${inch(item.sheerWidth || item.width)} x ${inch(item.sheerHeight || item.height)}, ${item.sheerQuantity || "1"} panel(s)` +
                           (hasTrack ? `, track ${inch(item.sheerTrackSize || item.width)}` : "")
+                        : backingRequired && backingFabricReq
+                        ? `Backing: ${backingFabricReq}m`
                         : "-",
                     fabricId: item.fabricProduct,
                     sheerFabricId: item.sheerFabricProduct,
                     trackProductId: item.trackProduct,
                     blindProductId: item.blindProduct,
-                    fabricRequired: item.fabricRequired ? String(item.fabricRequired) : "-",
+                    fabricRequired: mainFabricReq,
+                    ...(isFabricBlind ? {
+                        backingRequired,
+                        backingProductId: item.backingProduct,
+                        backingFabricRequired: backingFabricReq,
+                    } : {}),
                     ties: !!item.tiesRequired,
                     optional,
                     optionalIncluded,
@@ -179,9 +246,37 @@ export function buildJobSummary(data: any): JobSummary {
                         ...where,
                         width: String(item.width ?? ""),
                         height: String(item.height ?? ""),
+                        sqft: blindSqft,
                         productId: item.blindProduct,
                         vendor: spec.customVendor || "Unassigned vendor",
                         shade: spec.shadeDetails || "-",
+                    });
+                    continue;
+                }
+                if (isFabricBlind) {
+                    if (hasTrack) {
+                        const size = num(item.trackSize || item.width);
+                        tracks.push({
+                            ...where,
+                            layer: "Main",
+                            productId: item.trackProduct || null,
+                            size,
+                            finials: 0,
+                            endcaps: 0,
+                            motors: 0,
+                            finalSize: size,
+                            mount,
+                        });
+                    }
+                    const spec = specs[item.id] || {};
+                    blinds.push({
+                        ...where,
+                        width: String(item.width ?? ""),
+                        height: String(item.height ?? ""),
+                        sqft: blindSqft,
+                        productId: item.fabricProduct,
+                        vendor: spec.customVendor || "Atelier Tailoring",
+                        shade: `Fabric Blind · Roman Channel${blindSqft ? ` · ${blindSqft} sqft` : ""}${backingRequired && backingFabricReq ? ` · Backing ${backingFabricReq}m` : ""}`,
                     });
                     continue;
                 }

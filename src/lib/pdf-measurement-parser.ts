@@ -8,7 +8,7 @@
 interface ParsedItem {
     id: string;
     name: string;
-    type: "Curtain" | "Blind";
+    type: "Curtain" | "Blind" | "Fabric Blind";
     width?: string;
     height?: string;
     quantity?: string;
@@ -40,7 +40,7 @@ interface ParsedFloor {
 const genId = () => Math.random().toString(36).substring(2, 11);
 
 const HEADER_RE = /^Window\s+Type\s+/i;
-const ROW_START_RE = /^(.+?)\s+(Curtain|Blind)\s+(?:(\d+(?:\.\d+)?\s*x\s*\d+(?:\.\d+)?)\s+)?(\d+(?:\.\d+)?(?:\+\d+(?:\.\d+)?)?)\s+(.*)$/;
+const ROW_START_RE = /^(.+?)\s+(Fabric Blind|Curtain|Blind)\s+(?:(\d+(?:\.\d+)?\s*x\s*\d+(?:\.\d+)?)\s+)?(\d+(?:\.\d+)?(?:\+\d+(?:\.\d+)?)?)\s+(.*)$/;
 const PAGE_MARKER_RE = /^--\s*\d+\s*of\s*\d+\s*--$/i;
 
 function isBoundary(line: string): boolean {
@@ -139,7 +139,7 @@ export async function parseMeasurementPdfText(buffer: Buffer): Promise<{
             }
             const blockText = block.join("\n");
 
-            const item: ParsedItem = { id: genId(), name: rawName.trim(), type: type as "Curtain" | "Blind" };
+            const item: ParsedItem = { id: genId(), name: rawName.trim(), type: type as "Curtain" | "Blind" | "Fabric Blind" };
 
             if (wh) {
                 const whMatch = wh.match(/(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)/);

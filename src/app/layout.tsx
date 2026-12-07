@@ -1,14 +1,20 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Cormorant_Garamond, Inter } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { Toaster } from "sonner";
 
 const inter = Inter({ subsets: ["latin"] });
+const cormorant = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-cormorant",
+});
 
 export const metadata: Metadata = {
-  title: "CPW CRM",
-  description: "Comprehensive management system for CPW.",
+  title: "Chawla Parde Wala | Bespoke Curtains, Blinds & Upholstery",
+  description: "Chawla Parde Wala crafts bespoke curtains, sheer drapes, motorized blinds, and architectural soft furnishings in Panipat since 1995.",
 };
 
 import { RealtimeObserver } from "@/components/layout/RealtimeObserver";
@@ -31,8 +37,8 @@ export default async function RootLayout({
     console.error("Auth session fetch failed in layout:", error);
   }
   return (
-    <html lang="en" suppressHydrationWarning={true}>
-      <body className={`${inter.className} bg-slate-50`}>
+    <html lang="en" className={cormorant.variable} suppressHydrationWarning={true}>
+      <body className={cn(inter.className, "bg-slate-50")}>
         <AuthProvider session={session}>
           <RealtimeObserver />
           <DeadlineReminder />

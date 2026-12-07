@@ -4,7 +4,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 
 const WindowSchema = z.object({
     name: z.string().describe("Short label for this window/curtain/blind, e.g. 'Window 1' or a description from the source (door, T-Door, etc.)"),
-    type: z.enum(["Curtain", "Blind"]).describe("Default to Curtain unless the source clearly indicates a blind/shade"),
+    type: z.enum(["Curtain", "Blind", "Fabric Blind"]).describe("Default to Curtain unless the source clearly indicates a blind/shade or fabric/roman blind"),
     width: z.number().describe("Width in inches. Convert from other units (cm, mm, ft) if needed."),
     height: z.number().describe("Height in inches. Convert from other units (cm, mm, ft) if needed."),
     notes: z.string().optional().describe("Anything from the source row that doesn't fit width/height/type/name - e.g. 'Single'/'Double' panel, fabric notes, style"),

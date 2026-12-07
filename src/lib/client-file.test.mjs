@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildJobSummary, bracketsFor, trackTotalsByProduct } from "./client-file.ts";
+import { buildJobSummary, bracketsFor, trackTotalsByProduct, calculateFabricBlindMeters, calculateBlindSqft } from "./client-file.ts";
 
 const data = {
     floors: [{
@@ -136,4 +136,57 @@ test("optional items show status in windows and count toward job only when inclu
     assert.equal(s.tracks[0].window, "Opt Included");
     assert.equal(s.curtains.length, 1);
     assert.equal(s.blinds.length, 0);
+});
+
+test("fabric blind calculates ((Height + 20) / 39) * ceil(Width / 44) and counts roman channel + optional backing", () => {
+    assert.equal(calculateFabricBlindMeters(36, 58), 2); // ceil(36/44)=1; (58+20)/39 = 2
+    assert.equal(calculateFabricBlindMeters(44, 58), 2); // ceil(44/44)=1; (58+20)/39 = 2
+    assert.equal(calculateFabricBlindMeters(75, 79), 5); // ceil(75/44)=2; ((79+20)/39)*2 = 5.0769 -> 5
+    assert.equal(calculateFabricBlindMeters(88, 58), 4); // ceil(88/44)=2; 2 * 2 = 4
+    assert.equal(calculateFabricBlindMeters(89, 58), 6); // ceil(89/44)=3; 2 * 3 = 6
+    assert.equal(calculateFabricBlindMeters(0, 60), 0);
+
+    assert.equal(calculateBlindSqft(75, 79), 42); // ceil((75*79)/144) = 42
+    assert.equal(calculateBlindSqft(20, 30), 11); // min 11 sqft per blind
+    assert.equal(calculateBlindSqft(36, 58, 2), 30); // ceil((36*58)/144)=15 * 2 blinds = 30
+    assert.equal(calculateBlindSqft(0, 60), 0);
+
+    const s = buildJobSummary({
+        floors: [{
+            name: "Ground",
+            rooms: [{
+                name: "Dining",
+                items: [{
+                    id: "fb1",
+                    name: "Bay Window",
+                    type: "Fabric Blind",
+                    width: "75",
+                    height: "79",
+                    quantity: "1",
+                    fabricProduct: "fab1",
+                    trackRequired: true,
+                    trackProduct: "roman-ch",
+                    trackSize: "75",
+                    backingRequired: true,
+                    backingProduct: "plain-lining",
+                }],
+            }],
+        }],
+    });
+
+    assert.equal(s.windows.length, 1);
+    assert.equal(s.windows[0].curtainType, "Roman Channel");
+    assert.equal(s.windows[0].track, '75"');
+    assert.equal(s.windows[0].fabricRequired, "5.00");
+    assert.equal(s.windows[0].sqft, "42.00");
+    assert.equal(s.windows[0].backingRequired, true);
+    assert.equal(s.windows[0].backingFabricRequired, "5.00");
+    assert.equal(s.tracks.length, 1);
+    assert.equal(s.tracks[0].productId, "roman-ch");
+    assert.equal(s.tracks[0].finalSize, 75);
+    assert.equal(s.blinds.length, 1);
+    assert.equal(s.blinds[0].sqft, "42.00");
+    assert.match(s.blinds[0].shade, /Roman Channel/);
+    assert.match(s.blinds[0].shade, /42\.00 sqft/);
+    assert.match(s.blinds[0].shade, /Backing 5\.00m/);
 });

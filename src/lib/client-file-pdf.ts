@@ -194,10 +194,23 @@ export async function downloadClientFilePdf(file: ClientFileData) {
                 w.type,
                 `${w.width} x ${w.height}`,
                 w.quantity,
-                w.type === "Curtain" ? `${w.curtainType}\n${w.mount}${w.ties ? "\n+ ties" : ""}` : "-",
-                w.type === "Curtain" ? `${w.track}${w.trackProductId && name(w.trackProductId) ? `\n${name(w.trackProductId)}` : ""}` : "-",
-                w.sheer + (w.sheerFabricId && name(w.sheerFabricId) ? `\n${name(w.sheerFabricId)}` : ""),
-                w.type === "Blind" ? name(w.blindProductId) || "-" : [name(w.fabricId), w.fabricRequired !== "-" ? `Fabric: ${w.fabricRequired}` : ""].filter(Boolean).join("\n") || "-",
+                w.type === "Curtain"
+                    ? `${w.curtainType}\n${w.mount}${w.ties ? "\n+ ties" : ""}`
+                    : w.type === "Fabric Blind"
+                    ? "Roman Channel"
+                    : "-",
+                w.type === "Curtain" || w.type === "Fabric Blind"
+                    ? `${w.track}${w.trackProductId && name(w.trackProductId) ? `\n${name(w.trackProductId)}` : ""}`
+                    : "-",
+                w.sheer + (w.sheerFabricId && name(w.sheerFabricId) ? `\n${name(w.sheerFabricId)}` : w.backingProductId && name(w.backingProductId) ? `\n${name(w.backingProductId)}` : ""),
+                w.type === "Blind"
+                    ? [name(w.blindProductId), w.sqft ? `${w.sqft} sqft` : ""].filter(Boolean).join("\n") || "-"
+                    : [
+                          name(w.fabricId),
+                          w.sqft ? `${w.sqft} sqft` : "",
+                          w.fabricRequired !== "-" ? `Fabric: ${w.fabricRequired}m` : "",
+                          w.backingRequired ? `Backing: ${w.backingFabricRequired || w.fabricRequired}m` : "",
+                      ].filter(Boolean).join("\n") || "-",
                 w.remarks || "",
             ]),
             styles: { font: "helvetica", fontSize: 7.2, cellPadding: 1.3, textColor: DARK, lineColor: [210, 214, 220], lineWidth: 0.15, overflow: "linebreak" },
@@ -391,9 +404,9 @@ function blindSection(job: JobSummary, file: ClientFileData, table: (o: any) => 
     for (const [vendor, rows] of byVendor) {
         table({
             startY: y,
-            head: [[`${vendor}  (${rows.length})`, "Product", "Shade / details", "Production size (W x H)"]],
-            body: rows.map((b) => [`${b.room} > ${b.window}`, (b.productId && file.productNames[b.productId]) || "-", b.shade, `${b.width}" x ${b.height}"`]),
-            columnStyles: { 3: { halign: "right", fontStyle: "bold" } },
+            head: [[`${vendor}  (${rows.length})`, "Product", "Shade / details", "Sq.ft", "Production size (W x H)"]],
+            body: rows.map((b) => [`${b.room} > ${b.window}`, (b.productId && file.productNames[b.productId]) || "-", b.shade, b.sqft || "-", `${b.width}" x ${b.height}"`]),
+            columnStyles: { 3: { halign: "right" }, 4: { halign: "right", fontStyle: "bold" } },
         });
         y = lastY() + 4;
     }

@@ -31,7 +31,11 @@ export function HamburgerMenu() {
     }, [isOpen]);
 
     const menuItems = [
-        { href: "/about", icon: Info, label: "About Us" },
+        { href: "/#collections", icon: Grid, label: "Collections" },
+        { href: "/shop", icon: ShoppingBag, label: "Shop Boutique" },
+        { href: "/blog", icon: FileText, label: "Design Journal" },
+        { href: "/#craft", icon: Info, label: "Our Atelier" },
+        { href: "/contact", icon: Mail, label: "Contact Us" },
     ];
 
     // Add Switch to Staff (for staff/admin) and My Orders if user is logged in

@@ -154,7 +154,9 @@ export function ClientFile({ leadId }: { leadId: string }) {
                                         <td className="px-2 py-1.5 text-xs text-slate-600">
                                             {w.type === "Curtain"
                                                 ? `Track: ${w.track}${w.sheer !== "-" ? ` · Sheer: ${w.sheer}` : ""}`
-                                                : "Blind"}
+                                                : w.type === "Fabric Blind"
+                                                ? `Roman Channel: ${w.track}${w.sqft ? ` · ${w.sqft} sqft` : ""}${w.fabricRequired !== "-" ? ` · Fabric: ${w.fabricRequired}m` : ""}${w.backingRequired ? ` · Backing: ${w.backingFabricRequired || w.fabricRequired}m` : ""}`
+                                                : `Blind${w.sqft ? ` · ${w.sqft} sqft` : ""}`}
                                         </td>
                                         <td className="px-2 py-1.5 whitespace-nowrap">
                                             {w.optional ? (

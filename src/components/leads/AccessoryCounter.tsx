@@ -69,6 +69,16 @@ export function AccessoryCounter({ initialData, measurementId, customerName }: {
                     totalBlinds += 1;
                 }
 
+                if (item.type === "Fabric Blind") {
+                    if (item.trackRequired !== false) {
+                        const size = parseFloat(item.trackSize || item.width || "0");
+                        if (item.mountType !== "Wall") ceilingTracksInches.push(size);
+                        else wallTracksInches.push(size);
+
+                        addTrackToSchedule(item.trackProduct, size, isMotorized);
+                    }
+                }
+
                 if (item.type === "Curtain") {
                     const qty = parseInt(item.quantity || "1", 10);
                     const isPinch = item.curtainType !== "Ripple Fold"; // default is pinch pleat

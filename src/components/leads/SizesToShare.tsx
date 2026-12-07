@@ -94,6 +94,40 @@ export function SizesToShare({ leadId, measurementId, initialData, customerName,
                             fabricId: item.sheerFabricProduct
                         });
                     }
+                } else if (item.type === "Fabric Blind") {
+                    if (item.trackRequired !== false) {
+                        trackItems.push({
+                            floor: floor.name,
+                            room: room.name,
+                            id: `${item.id}-main`,
+                            name: `${item.name} (Roman Channel)`,
+                            size: parseFloat(item.trackSize || item.width || "0"),
+                            type: 'main',
+                            productId: item.trackProduct
+                        });
+                    }
+                    curtainItems.push({
+                        floor: floor.name,
+                        room: room.name,
+                        id: `${item.id}-main-curtain`,
+                        name: `${item.name} (Fabric Blind)`,
+                        qty: item.quantity || "1",
+                        h: item.height,
+                        isSheer: false,
+                        fabricId: item.fabricProduct
+                    });
+                    if (item.backingRequired) {
+                        curtainItems.push({
+                            floor: floor.name,
+                            room: room.name,
+                            id: `${item.id}-backing-curtain`,
+                            name: `${item.name} (Backing)`,
+                            qty: item.quantity || "1",
+                            h: item.height,
+                            isSheer: true,
+                            fabricId: item.backingProduct || item.fabricProduct
+                        });
+                    }
                 } else if (item.type === "Blind") {
                     blindItems.push({
                         floor: floor.name,

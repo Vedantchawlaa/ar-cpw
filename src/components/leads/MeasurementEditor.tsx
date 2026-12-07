@@ -14,6 +14,7 @@ import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/Dialog";
 import { mergeProductIntoPicker, quickAddProduct } from "@/lib/actions/stock-actions";
 import { listedInPicker, looseProductName, type PickerKind } from "@/lib/stock-units";
+import { calculateBlindSqft, calculateFabricBlindMeters } from "@/lib/client-file";
 
 type ProductKind = PickerKind;
 
@@ -39,7 +40,7 @@ type AddProductTarget = {
     floorId: string;
     roomId: string;
     itemId: string;
-    field: "trackProduct" | "sheerTrackProduct" | "fabricProduct" | "sheerFabricProduct" | "blindProduct";
+    field: "trackProduct" | "sheerTrackProduct" | "fabricProduct" | "sheerFabricProduct" | "backingProduct" | "blindProduct";
 };
 
 interface MeasurementItem {
@@ -47,17 +48,21 @@ interface MeasurementItem {
     name: string; // e.g., "Window 1"
     width: string;
     height: string;
-    type: "Curtain" | "Blind";
+    type: "Curtain" | "Blind" | "Fabric Blind";
     remarks: string;
     images?: string[];
     quantity?: string;
     fabricRequired?: string;
     sqft?: string;
     trackRequired?: boolean;
-    trackProduct?: string; // Product ID of selected track
+    trackProduct?: string; // Product ID of selected track / roman channel
     trackSize?: string; // Size of the track
     fabricProduct?: string; // Product ID of selected fabric
     blindProduct?: string; // Product ID of selected blind
+    // Fabric Blind backing fields
+    backingRequired?: boolean;
+    backingProduct?: string; // Product ID of selected backing fabric
+    backingFabricRequired?: string; // Same mtr as main fabric
     // Sheer curtain fields
     sheerRequired?: boolean; // Whether sheer layer is needed
     sheerFabricProduct?: string; // Product ID of selected sheer fabric
@@ -188,7 +193,7 @@ export function MeasurementEditor({
             rooms: floor.rooms.map(room => ({
                 ...room,
                 items: room.items.map(item =>
-                    item.type === 'Curtain' ? calculateValues(item, 'width', item.width) : item
+                    item.type === 'Curtain' || item.type === 'Fabric Blind' ? calculateValues(item, 'width', item.width) : item
                 )
             }))
         }));
@@ -350,6 +355,18 @@ export function MeasurementEditor({
             newItem.mountType = newItem.mountType || "Ceiling";
         }
 
+        // Switching to Fabric Blind enables Roman Track and Plain Lining backing by default (backing stays optional)
+        if (field === 'type' && value === "Fabric Blind") {
+            newItem.trackRequired = newItem.trackRequired ?? true;
+            if (item.type !== "Fabric Blind") {
+                newItem.backingRequired = true;
+            }
+            newItem.mountType = newItem.mountType || "Ceiling";
+            if (!newItem.quantity || parseFloat(newItem.quantity) <= 0) {
+                newItem.quantity = "1";
+            }
+        }
+
         if (field === 'optional' && value === false) {
             newItem.optionalIncluded = false;
         }
@@ -448,13 +465,51 @@ export function MeasurementEditor({
 
             newItem.sqft = undefined;
 
+        } else if (newItem.type === "Fabric Blind") {
+            // Fabric Blind: ((Height + 20) / 39) * ceil(Width / 44)
+            const qty = Math.max(1, parseFloat(newItem.quantity || "1") || 1);
+            if (!newItem.quantity) newItem.quantity = "1";
+
+            if (newItem.trackRequired !== false && !newItem.trackProduct) {
+                const romanTrack =
+                    trackProducts.find((p: { id: string; name?: string }) => /^roman\s*track$/i.test((p.name || "").trim())) ||
+                    trackProducts.find((p: { id: string; name?: string }) => /roman/i.test(p.name || ""));
+                if (romanTrack) newItem.trackProduct = romanTrack.id;
+            }
+
+            if (field === 'width' || field === 'height' || field === 'quantity' || field === 'type' || field === 'trackRequired') {
+                const meters = calculateFabricBlindMeters(width, height, qty);
+                newItem.fabricRequired = meters > 0 ? meters.toFixed(2) : "";
+                if (newItem.trackRequired !== false) {
+                    newItem.trackSize = width > 0 ? width.toString() : "";
+                }
+            }
+
+            if (newItem.backingRequired) {
+                if (!newItem.backingProduct) {
+                    const plainLining =
+                        fabricProducts.find((p: { id: string; name?: string }) => /^plain\s*lining$/i.test((p.name || "").trim())) ||
+                        fabricProducts.find((p: { id: string; name?: string }) => /plain.*lining/i.test(p.name || ""));
+                    if (plainLining) newItem.backingProduct = plainLining.id;
+                }
+                newItem.backingFabricRequired = newItem.fabricRequired || "";
+            } else {
+                newItem.backingFabricRequired = undefined;
+            }
+
+            const sqft = calculateBlindSqft(width, height, qty);
+            newItem.sqft = sqft > 0 ? sqft.toFixed(2) : undefined;
+            newItem.sheerRequired = false;
+            newItem.sheerFabricRequired = undefined;
+            newItem.sheerTrackSize = undefined;
+
         } else if (newItem.type === "Blind") {
             // Blind Calculations
-            const effectiveHeight = Math.max(height, 39);
-            const calculatedSqft = Math.ceil((width * effectiveHeight) / 144);
-            newItem.sqft = Math.max(calculatedSqft, 11).toFixed(2);
+            newItem.sqft = (calculateBlindSqft(width, height, 1) || 11).toFixed(2);
 
             newItem.fabricRequired = undefined;
+            newItem.backingRequired = false;
+            newItem.backingFabricRequired = undefined;
             newItem.quantity = "1";
         }
         return newItem;
@@ -467,7 +522,7 @@ export function MeasurementEditor({
             rooms: floor.rooms.map(room => ({
                 ...room,
                 items: room.items.map(item =>
-                    item.type === 'Curtain' ? calculateValues(item, 'width', item.width) : item
+                    item.type === 'Curtain' || item.type === 'Fabric Blind' ? calculateValues(item, 'width', item.width) : item
                 )
             }))
         })));
@@ -951,6 +1006,7 @@ export function MeasurementEditor({
                                                     >
                                                         <option value="Curtain">Curtain</option>
                                                         <option value="Blind">Blind</option>
+                                                        <option value="Fabric Blind">Fabric Blind</option>
                                                     </select>
                                                 </div>
                                                 <div className="md:col-span-2">
@@ -971,25 +1027,29 @@ export function MeasurementEditor({
                                                         />
                                                     </div>
                                                 </div>
-                                                <div className="md:col-span-2">
+                                                <div className={item.type === 'Fabric Blind' ? 'md:col-span-3' : 'md:col-span-2'}>
                                                     <label className="text-xs text-zinc-500 block mb-1">
-                                                        {item.type === 'Curtain' ? 'Qty & Fabric' : 'Sq/ft'}
+                                                        {item.type === 'Blind'
+                                                            ? 'Sq/ft'
+                                                            : item.type === 'Fabric Blind'
+                                                            ? 'Qty, Fabric & Sq/ft'
+                                                            : 'Qty & Fabric'}
                                                     </label>
                                                     <div className="flex gap-2">
-                                                        {item.type === 'Curtain' && (
+                                                        {(item.type === 'Curtain' || item.type === 'Fabric Blind') && (
                                                             <div className="relative flex-1">
                                                                 <Input
                                                                     type="number"
                                                                     className="h-8 text-sm px-2 bg-yellow-50"
                                                                     value={item.quantity}
                                                                     onChange={(e) => updateItem(floor.id, room.id, item.id, 'quantity', e.target.value)}
-                                                                    title="Suggested Quantity (Editable)"
+                                                                    title={item.type === 'Fabric Blind' ? "Number of Blinds" : "Suggested Quantity (Editable)"}
                                                                 />
                                                                 <span className="text-[10px] text-zinc-400 absolute -bottom-4 left-0">Qty</span>
                                                             </div>
                                                         )}
 
-                                                        {item.type === 'Curtain' && (
+                                                        {(item.type === 'Curtain' || item.type === 'Fabric Blind') && (
                                                             <div className="relative flex-1">
                                                                 <div className="relative flex-1">
                                                                     <Input
@@ -1003,9 +1063,12 @@ export function MeasurementEditor({
                                                             </div>
                                                         )}
 
-                                                        {item.type === 'Blind' && (
+                                                        {(item.type === 'Blind' || item.type === 'Fabric Blind') && (
                                                             <div className="relative flex-1">
-                                                                <div className="h-8 text-sm px-2 flex items-center bg-slate-100 rounded-md border text-slate-600">
+                                                                <div
+                                                                    className="h-8 text-sm px-2 flex items-center bg-slate-100 rounded-md border text-slate-600"
+                                                                    title="Blind area in sq.ft. (min 11 sqft & 39 in height per blind)"
+                                                                >
                                                                     {item.sqft || 0}
                                                                 </div>
                                                                 <span className="text-[10px] text-zinc-400 absolute -bottom-4 left-0">Sq/ft</span>
@@ -1014,9 +1077,11 @@ export function MeasurementEditor({
                                                     </div>
                                                 </div>
 
-                                                {item.type === 'Curtain' && (
+                                                {(item.type === 'Curtain' || item.type === 'Fabric Blind') && (
                                                     <div className="md:col-span-2">
-                                                        <label className="text-xs text-zinc-500 block mb-1">Track Required?</label>
+                                                        <label className="text-xs text-zinc-500 block mb-1">
+                                                            {item.type === 'Fabric Blind' ? 'Roman Channel?' : 'Track Required?'}
+                                                        </label>
                                                         <div className="flex items-center h-8">
                                                             <label className="flex items-center gap-2 cursor-pointer">
                                                                 <input
@@ -1025,7 +1090,9 @@ export function MeasurementEditor({
                                                                     onChange={(e) => updateItem(floor.id, room.id, item.id, 'trackRequired', e.target.checked)}
                                                                     className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 w-4 h-4"
                                                                 />
-                                                                <span className="text-sm text-slate-700">Include Base Track</span>
+                                                                <span className="text-sm text-slate-700">
+                                                                    {item.type === 'Fabric Blind' ? 'Roman Channel' : 'Include Base Track'}
+                                                                </span>
                                                             </label>
                                                         </div>
                                                     </div>
@@ -1085,17 +1152,19 @@ export function MeasurementEditor({
                                                     </div>
                                                 )}
 
-                                                {item.type === 'Curtain' && item.trackRequired !== false && (
+                                                {(item.type === 'Curtain' || item.type === 'Fabric Blind') && item.trackRequired !== false && (
                                                     <>
                                                         <div className="md:col-span-2">
-                                                            <label className="text-xs text-zinc-500 block mb-1">Track Product</label>
+                                                            <label className="text-xs text-zinc-500 block mb-1">
+                                                                {item.type === 'Fabric Blind' ? 'Track · Roman Channel' : 'Track Product'}
+                                                            </label>
                                                             <SearchableSelect
                                                                 options={trackProducts.map((p: any) => ({ id: p.id, name: p.name, rate: p.rate }))}
                                                                 value={item.trackProduct || ""}
                                                                 onChange={(value) => updateItem(floor.id, room.id, item.id, 'trackProduct', value)}
-                                                                placeholder="Select track..."
+                                                                placeholder={item.type === 'Fabric Blind' ? "Select Roman channel..." : "Select track..."}
                                                                 onCreate={openAddProduct({ kind: "TRACK", floorId: floor.id, roomId: room.id, itemId: item.id, field: "trackProduct" })}
-                                                                createLabel="Add track product"
+                                                                createLabel={item.type === 'Fabric Blind' ? "Add Roman channel" : "Add track product"}
                                                                 className="h-8"
                                                                 renderOption={(opt) => (
                                                                     <div className="flex justify-between items-center w-full">
@@ -1106,7 +1175,9 @@ export function MeasurementEditor({
                                                             />
                                                         </div>
                                                         <div className="md:col-span-1">
-                                                            <label className="text-xs text-zinc-500 block mb-1">Track Size (inches)</label>
+                                                            <label className="text-xs text-zinc-500 block mb-1">
+                                                                {item.type === 'Fabric Blind' ? 'Channel Size (in)' : 'Track Size (inches)'}
+                                                            </label>
                                                             <Input
                                                                 placeholder="Size"
                                                                 className="h-8 text-sm"
@@ -1125,9 +1196,11 @@ export function MeasurementEditor({
                                                     </>
                                                 )}
 
-                                                {item.type === 'Curtain' && (
+                                                {(item.type === 'Curtain' || item.type === 'Fabric Blind') && (
                                                     <div className="md:col-span-3">
-                                                        <label className="text-xs text-zinc-500 block mb-1">Fabric Product</label>
+                                                        <label className="text-xs text-zinc-500 block mb-1">
+                                                            {item.type === 'Fabric Blind' ? 'Main Fabric Product' : 'Fabric Product'}
+                                                        </label>
                                                         <SearchableSelect
                                                             options={fabricProducts.map((p: any) => ({ id: p.id, name: p.name, rate: p.rate }))}
                                                             value={item.fabricProduct || ""}
@@ -1144,6 +1217,61 @@ export function MeasurementEditor({
                                                             )}
                                                         />
                                                     </div>
+                                                )}
+
+                                                {/* Fabric Blind Backing Option (optional, same mtr as main fabric) */}
+                                                {item.type === 'Fabric Blind' && (
+                                                    <>
+                                                        <div className="md:col-span-2">
+                                                            <label className="text-xs text-zinc-500 block mb-1">Backing (Optional)</label>
+                                                            <div className="flex items-center h-8">
+                                                                <label className="flex items-center gap-2 cursor-pointer">
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        checked={item.backingRequired || false}
+                                                                        onChange={(e) => updateItem(floor.id, room.id, item.id, 'backingRequired', e.target.checked)}
+                                                                        className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                                                    />
+                                                                    <span className="text-sm text-zinc-700">
+                                                                        {item.backingRequired ? 'Yes (same mtr)' : 'No'}
+                                                                    </span>
+                                                                </label>
+                                                            </div>
+                                                        </div>
+
+                                                        {item.backingRequired && (
+                                                            <>
+                                                                <div className="md:col-span-3">
+                                                                    <label className="text-xs text-zinc-500 block mb-1">Backing Fabric Product</label>
+                                                                    <SearchableSelect
+                                                                        options={fabricProducts.map((p: any) => ({ id: p.id, name: p.name, rate: p.rate }))}
+                                                                        value={item.backingProduct || ""}
+                                                                        onChange={(value) => updateItem(floor.id, room.id, item.id, 'backingProduct', value)}
+                                                                        placeholder="Select backing fabric..."
+                                                                        onCreate={openAddProduct({ kind: "FABRIC", floorId: floor.id, roomId: room.id, itemId: item.id, field: "backingProduct" })}
+                                                                        createLabel="Add fabric"
+                                                                        className="h-8"
+                                                                        renderOption={(opt) => (
+                                                                            <div className="flex justify-between items-center w-full">
+                                                                                <span className="font-medium text-xs">{opt.name}</span>
+                                                                                <span className="text-[10px] text-zinc-400">₹{opt.rate}</span>
+                                                                            </div>
+                                                                        )}
+                                                                    />
+                                                                </div>
+                                                                <div className="md:col-span-1">
+                                                                    <label className="text-xs text-zinc-500 block mb-1">Backing (m)</label>
+                                                                    <Input
+                                                                        type="text"
+                                                                        readOnly
+                                                                        className="h-8 text-sm px-2 bg-slate-100 text-slate-700 font-medium"
+                                                                        value={item.backingFabricRequired || item.fabricRequired || ""}
+                                                                        title="Automatically matches Main Fabric (m)"
+                                                                    />
+                                                                </div>
+                                                            </>
+                                                        )}
+                                                    </>
                                                 )}
 
                                                 {/* Sheer Curtain Option */}

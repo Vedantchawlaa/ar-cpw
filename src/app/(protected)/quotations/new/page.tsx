@@ -161,6 +161,79 @@ export default async function NewQuotationPage({
                             }
                         }
 
+                        // Process Fabric Blind items (main fabric, roman channel track, optional backing same mtr)
+                        if (item.type === 'Fabric Blind') {
+                            const fabricQty = parseFloat(item.fabricRequired || "0");
+                            if (item.fabricProduct) {
+                                const fabricProduct = allProducts.find((p: any) => p.id === item.fabricProduct);
+                                if (fabricProduct && fabricQty > 0) {
+                                    items.push({
+                                        id: `${items.length + 1}`,
+                                        description: `${fabricProduct.name} - ${item.name} (${room.name}, ${floor.name})`,
+                                        quantity: fabricQty,
+                                        rate: fabricProduct.rate,
+                                        amount: fabricQty * fabricProduct.rate
+                                    });
+                                }
+                            } else if (fabricQty > 0) {
+                                items.push({
+                                    id: `${items.length + 1}`,
+                                    description: `Fabric (select product) - ${item.name} (${room.name}, ${floor.name})`,
+                                    quantity: fabricQty,
+                                    rate: 0,
+                                    amount: 0
+                                });
+                            }
+
+                            if (item.trackRequired !== false) {
+                                const trackSize = parseFloat(item.trackSize || item.width || "0") / 12;
+                                if (item.trackProduct) {
+                                    const trackProduct = allProducts.find((p: any) => p.id === item.trackProduct);
+                                    if (trackProduct && trackSize > 0) {
+                                        items.push({
+                                            id: `${items.length + 1}`,
+                                            description: `${trackProduct.name} (Roman Channel) - ${item.name} (${room.name}, ${floor.name})`,
+                                            quantity: trackSize,
+                                            rate: trackProduct.rate,
+                                            amount: trackSize * trackProduct.rate
+                                        });
+                                    }
+                                } else if (trackSize > 0) {
+                                    items.push({
+                                        id: `${items.length + 1}`,
+                                        description: `Roman Channel (select product) - ${item.name} (${room.name}, ${floor.name})`,
+                                        quantity: trackSize,
+                                        rate: 0,
+                                        amount: 0
+                                    });
+                                }
+                            }
+
+                            if (item.backingRequired) {
+                                const backingQty = parseFloat(item.backingFabricRequired || item.fabricRequired || "0");
+                                if (item.backingProduct) {
+                                    const backingProduct = allProducts.find((p: any) => p.id === item.backingProduct);
+                                    if (backingProduct && backingQty > 0) {
+                                        items.push({
+                                            id: `${items.length + 1}`,
+                                            description: `${backingProduct.name} (Backing) - ${item.name} (${room.name}, ${floor.name})`,
+                                            quantity: backingQty,
+                                            rate: backingProduct.rate,
+                                            amount: backingQty * backingProduct.rate
+                                        });
+                                    }
+                                } else if (backingQty > 0) {
+                                    items.push({
+                                        id: `${items.length + 1}`,
+                                        description: `Backing Fabric (select product) - ${item.name} (${room.name}, ${floor.name})`,
+                                        quantity: backingQty,
+                                        rate: 0,
+                                        amount: 0
+                                    });
+                                }
+                            }
+                        }
+
                         // Process blind items (kept separate, not grouped)
                         if (item.type === 'Blind' && item.blindProduct) {
                             const blindProduct = allProducts.find((p: any) => p.id === item.blindProduct);
@@ -198,6 +271,8 @@ export default async function NewQuotationPage({
                     const productName = baseDescription
                         .replace(/\s*\(Sheer\)\s*$/i, '')
                         .replace(/\s*\(Sheer Track\)\s*$/i, '')
+                        .replace(/\s*\(Roman Channel\)\s*$/i, '')
+                        .replace(/\s*\(Backing\)\s*$/i, '')
                         .trim();
 
                     const key = `${productName}_${item.rate}`;
