@@ -4,9 +4,9 @@ import { PublicHeader } from "@/components/layout/PublicHeader";
 import { InstantEstimateCalculator } from "@/components/estimate/InstantEstimateCalculator";
 
 export const metadata = {
-    title: "Instant Drapery & Blinds Estimate | Chawla Parde Wala",
+    title: "BHK-Wise Instant Drapery & Blinds Estimate | Chawla Parde Wala",
     description:
-        "Calculate an instant budget for 1 BHK, 2 BHK, or 3 BHK curtains, sheers, tracks, tailoring, and blinds at Chawla Parde Wala.",
+        "Calculate an instant BHK-wise budget (1 RK, 1 BHK, 2 BHK, 3 BHK, 4 BHK, 5 BHK) for main curtains, sheer curtains, tracks, tailoring, and blinds at Chawla Parde Wala.",
 };
 
 export default function InstantEstimatePage() {
