@@ -29,8 +29,9 @@ const SLIDES: HeroSlide[] = [
         imageAlt: "Sunlit luxury living room with champagne linen ripple-fold curtains and ivory sheers",
         primaryCta: { label: "Explore Curtains", href: "/shop?category=Curtains" },
         secondaryCta: {
-            label: "Get Instant Estimate",
-            href: "/estimate",
+            label: "Book Free Site Measurement",
+            href: "https://wa.me/917404618501?text=Hi, I would like to book a free site measurement for curtains.",
+            external: true,
         },
         markerLabel: "Go to slide 1: Drapes Shaped by Architectural Light",
     },
@@ -44,7 +45,7 @@ const SLIDES: HeroSlide[] = [
         image: "/home/hero-blinds.jpg",
         imageAlt: "Modern master suite with warm taupe zebra and Roman window blinds filtering golden daylight",
         primaryCta: { label: "Discover Blinds", href: "/shop?category=Blinds" },
-        secondaryCta: { label: "Preview in AR", href: "/ar" },
+        secondaryCta: { label: "View Room Lookbook", href: "/#lookbook" },
         markerLabel: "Go to slide 2: Precision Control Blinds",
     },
     {
