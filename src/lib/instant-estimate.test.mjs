@@ -85,21 +85,21 @@ test("1BHK with tracks, without sheer, and without blinds prices main fabric, tr
         pricePerMeter: 500,
     });
 
-    // Living (144x120, 8p -> 28m) + Bedroom (72x120, 4p -> 14m) = 42m, 12 panels, 18 ft track
+    // Lobby (108x120, 6p -> 21m) + Bedroom (54x120, 3p -> 10.5m) = 31.5m, 9 panels, 13.5 ft track
     assert.equal(est.curtainWindowCount, 2);
-    assert.equal(est.mainPanels, 12);
-    assert.equal(est.mainFabricMeters, 42);
-    assert.equal(est.mainTrackFeet, 18);
+    assert.equal(est.mainPanels, 9);
+    assert.equal(est.mainFabricMeters, 31.5);
+    assert.equal(est.mainTrackFeet, 13.5);
     assert.equal(est.sheerFabricMeters, 0);
     assert.equal(est.blindCount, 0);
     assert.equal(est.blindSqft, 0);
     assert.equal(est.lines.length, 3);
-    assert.equal(est.lines[0].amount, 21000); // 42 * 500
-    assert.equal(est.lines[1].amount, 3600);  // 18 * 200
+    assert.equal(est.lines[0].amount, 15750); // 31.5 * 500
+    assert.equal(est.lines[1].amount, 2700);  // 13.5 * 200
     assert.equal(est.lines[1].label, "Basic Curtain Tracks");
-    assert.equal(est.lines[2].amount, 3600);  // 12 * 300
+    assert.equal(est.lines[2].amount, 2700);  // 9 * 300
     assert.equal(est.lines[2].label, "Atelier Tailoring");
-    assert.equal(est.totalAmount, 28200);
+    assert.equal(est.totalAmount, 21150);
 });
 
 test("2BHK with tracks, sheer budget, and blinds includes custom sheer budget per mtr", () => {
@@ -112,23 +112,24 @@ test("2BHK with tracks, sheer budget, and blinds includes custom sheer budget pe
         sheerPricePerMeter: 320,
     });
 
-    // Living (8p, 28m) + Master (6p, 21m) + Bed 2 (4p, 14m) = 18 panels, 63m, 27 ft base track (54 ft double)
+    // Living (6p, 21m) + Master (4p, 14m) + Bed 2 (3p, 10.5m) = 13 main + 13 sheer = 26 curtains (20–30), 45.5m, 19.5 ft base track (39 ft double)
     assert.equal(est.preset.id, "2bhk");
     assert.equal(est.curtainWindowCount, 3);
-    assert.equal(est.mainPanels, 18);
-    assert.equal(est.mainFabricMeters, 63);
-    assert.equal(est.sheerPanels, 18);
-    assert.equal(est.sheerFabricMeters, 63);
+    assert.equal(est.mainPanels, 13);
+    assert.equal(est.mainFabricMeters, 45.5);
+    assert.equal(est.sheerPanels, 13);
+    assert.equal(est.sheerFabricMeters, 45.5);
     assert.equal(est.sheerPricePerMeter, 320);
-    assert.equal(est.totalTrackFeet, 54); // 27 ft main + 27 ft sheer
-    assert.equal(est.totalStitchingPanels, 36);
+    assert.equal(est.totalTrackFeet, 39); // 19.5 ft main + 19.5 ft sheer
+    assert.equal(est.totalStitchingPanels, 26);
+    assert.ok(est.totalStitchingPanels >= 20 && est.totalStitchingPanels <= 30);
     // 2BHK default blinds: 1 kitchen (30 sqft @ 550) + 2 bathrooms (2 * 13 = 26 sqft @ 250) + 0 stairs
     assert.equal(est.blindCount, 3);
     assert.equal(est.blindSqft, 56);
     assert.equal(est.lines.length, 6);
     assert.equal(
         est.totalAmount,
-        63 * 650 + 63 * 320 + 54 * 200 + 36 * 300 + 30 * 550 + 26 * 250
+        Math.round(45.5 * 650) + Math.round(45.5 * 320) + 39 * 200 + 26 * 300 + 30 * 550 + 26 * 250
     );
 });
 
@@ -142,8 +143,8 @@ test("3BHK, 4BHK, and 5BHK presets scale cleanly and WhatsApp encodes all choice
         sheerPricePerMeter: 450,
     });
     assert.equal(est3.curtainWindowCount, BHK_PRESETS["3bhk"].curtainWindows.length);
-    assert.equal(est3.mainPanels, 23); // 8 + 6 + 5 + 4
-    assert.equal(est3.mainFabricMeters, 80.5); // 28 + 21 + 17.5 + 14 (3.5 m/panel)
+    assert.equal(est3.mainPanels, 19); // 8 + 4 + 4 + 3
+    assert.equal(est3.mainFabricMeters, 66.5); // 28 + 14 + 14 + 10.5 (3.5 m/panel)
     assert.equal(est3.blindCount, 0);
 
     const est4 = calculateInstantEstimate({
@@ -153,7 +154,7 @@ test("3BHK, 4BHK, and 5BHK presets scale cleanly and WhatsApp encodes all choice
         withBlinds: true,
         pricePerMeter: 700,
     });
-    assert.equal(est4.mainPanels, 29); // 8 + 6 + 6 + 5 + 4
+    assert.equal(est4.mainPanels, 23); // 8 + 4 + 4 + 4 + 3
     assert.equal(est4.totalTrackFeet, 0);
     assert.equal(est4.blindCount, 6); // 1 kitchen + 4 bathrooms + 1 stairs
     assert.equal(est4.blindSqft, 30 + 4 * 13 + 45);
@@ -165,7 +166,7 @@ test("3BHK, 4BHK, and 5BHK presets scale cleanly and WhatsApp encodes all choice
         withBlinds: true,
         pricePerMeter: 650,
     });
-    assert.equal(est5.mainPanels, 42); // 8 + 8 + 6 + 6 + 5 + 5 + 4
+    assert.equal(est5.mainPanels, 32); // 8 + 6 + 4 + 4 + 4 + 3 + 3
     assert.equal(est5.blindCount, 7); // 1 kitchen + 5 bathrooms + 1 stairs
     assert.equal(est5.blindSqft, 30 + 5 * 13 + 45);
 
@@ -191,11 +192,11 @@ test("track types price Basic, Heavy, Designer, and Motorised (650/ft + 7500 per
     assert.equal(heavy.trackRatePerFoot, 350);
     assert.equal(designer.trackRatePerFoot, 450);
 
-    // 1BHK without sheer: 2 tracks * 7500 = 15000 motor cost + 18 * 650 track cost
+    // 1BHK without sheer: 2 tracks * 7500 = 15000 motor cost + 13.5 * 650 track cost
     assert.equal(motorisedSingle.trackRatePerFoot, 650);
     assert.equal(motorisedSingle.motorCount, 2);
     assert.equal(motorisedSingle.lines[1].label, "Motorised Curtain Tracks");
-    assert.equal(motorisedSingle.lines[1].amount, Math.round(18 * 650));
+    assert.equal(motorisedSingle.lines[1].amount, Math.round(13.5 * 650));
     assert.equal(motorisedSingle.lines[2].label, "Track Motors");
     assert.equal(motorisedSingle.lines[2].amount, 2 * 7500);
 

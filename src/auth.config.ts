@@ -21,7 +21,8 @@ export const authConfig = {
                 under("/vendors") ||
                 under("/stock") ||
                 under("/transactions") ||
-                under("/settings/users");
+                under("/settings/users") ||
+                under("/settings/website");
             const isOnProtectedRoute =
                 isOnAdminRoute ||
                 under("/leads") ||

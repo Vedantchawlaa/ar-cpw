@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Calculator, MessageCircle, Plus, RotateCcw, SlidersHorizontal, Trash2 } from "lucide-react";
+import { ArrowRight, Check, Calculator, Copy, MessageCircle, Plus, RotateCcw, SlidersHorizontal, Trash2 } from "lucide-react";
 import {
     BHK_PRESETS,
     type BhkPresetId,
@@ -101,6 +101,21 @@ export function InstantEstimateCalculator({ embedded = false }: InstantEstimateC
                 return { ...w, panels: Math.max(1, Math.round(numVal)) };
             })
         );
+    };
+
+    const duplicateCustomWindow = (idx: number) => {
+        setCustomEdited(true);
+        setCustomWindows((prev) => {
+            const target = prev[idx];
+            if (!target) return prev;
+            const next = [...prev];
+            const baseLabel = target.label.trim() || `Room ${idx + 1}`;
+            next.splice(idx + 1, 0, {
+                ...target,
+                label: `${baseLabel} (Copy)`,
+            });
+            return next;
+        });
     };
 
     const removeCustomWindow = (idx: number) => {
@@ -353,7 +368,7 @@ export function InstantEstimateCalculator({ embedded = false }: InstantEstimateC
                                                 key={`${idPrefix}-cw-${idx}`}
                                                 className="grid grid-cols-12 gap-2 items-end rounded-lg border border-[#E6DDD0] bg-white p-2.5"
                                             >
-                                                <div className="col-span-12 sm:col-span-5">
+                                                <div className="col-span-12 sm:col-span-4">
                                                     <label className="block text-[10px] font-semibold uppercase tracking-wider text-[#6B6257] mb-1">
                                                         Room / Window
                                                     </label>
@@ -389,7 +404,7 @@ export function InstantEstimateCalculator({ embedded = false }: InstantEstimateC
                                                         className="w-full min-h-[38px] rounded-md border border-[#D8CEBE] px-2 py-1 text-xs font-semibold text-[#1A1816]"
                                                     />
                                                 </div>
-                                                <div className="col-span-3 sm:col-span-2">
+                                                <div className="col-span-4 sm:col-span-2">
                                                     <label className="block text-[10px] font-semibold uppercase tracking-wider text-[#6B6257] mb-1">
                                                         Panels
                                                     </label>
@@ -401,14 +416,25 @@ export function InstantEstimateCalculator({ embedded = false }: InstantEstimateC
                                                         className="w-full min-h-[38px] rounded-md border border-[#D8CEBE] px-2 py-1 text-xs font-semibold text-[#1A1816]"
                                                     />
                                                 </div>
-                                                <div className="col-span-1 flex justify-end">
+                                                <div className="col-span-12 sm:col-span-2 flex items-center justify-end gap-1">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => duplicateCustomWindow(idx)}
+                                                        title="Duplicate room"
+                                                        aria-label={`Duplicate ${win.label || `Window ${idx + 1}`}`}
+                                                        className="inline-flex h-[38px] items-center gap-1.5 rounded-md border border-[#E6DDD0] bg-[#FAF8F5] px-2.5 text-[11px] font-semibold text-[#6B6257] hover:bg-[#EFE7DA] hover:text-[#1A1816] transition-colors"
+                                                    >
+                                                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                                        <span className="sm:hidden">Duplicate</span>
+                                                    </button>
                                                     <button
                                                         type="button"
                                                         onClick={() => removeCustomWindow(idx)}
+                                                        title="Remove room"
                                                         aria-label={`Remove ${win.label || `Window ${idx + 1}`}`}
                                                         className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-md text-[#8B6E4B] hover:bg-red-50 hover:text-red-600 transition-colors"
                                                     >
-                                                        <Trash2 className="h-4 w-4" />
+                                                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                                                     </button>
                                                 </div>
                                             </div>
@@ -1037,7 +1063,7 @@ export function InstantEstimateCalculator({ embedded = false }: InstantEstimateC
                             href="/contact"
                             className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-white/25 px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-white transition-colors hover:bg-white/10"
                         >
-                            Book Free Site Measurement
+                            Book Site Measurement
                             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </Link>
                         <p className="pt-1 text-center text-[11px] leading-relaxed text-stone-400">

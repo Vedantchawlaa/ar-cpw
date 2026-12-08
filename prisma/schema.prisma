@@ -697,3 +697,13 @@ model WorkStatusEvent {
   @@index([sessionId])
   @@schema("public")
 }
+
+// Editable public website CMS content managed by Admin
+model SiteContent {
+  id          String   @id @default("default")
+  data        Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@schema("public")
+}

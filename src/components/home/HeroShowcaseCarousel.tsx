@@ -3,79 +3,23 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { DEFAULT_SITE_CONTENT, type SiteHeroSlide } from "@/lib/site-content";
 
-interface HeroSlide {
-    id: string;
-    eyebrow: string;
-    headline: string;
-    italicAccent: string;
-    description: string;
-    image: string;
-    imageAlt: string;
-    primaryCta: { label: string; href: string };
-    secondaryCta: { label: string; href: string; external?: boolean };
-    markerLabel: string;
+interface HeroShowcaseCarouselProps {
+    slides?: SiteHeroSlide[];
 }
 
-const SLIDES: HeroSlide[] = [
-    {
-        id: "symphony-drapery",
-        eyebrow: "Autumn · Winter 2026 Campaign",
-        headline: "Drapes Shaped by",
-        italicAccent: "Architectural Light.",
-        description:
-            "Hand-finished linen ripple-folds and sheer organza layers crafted in Panipat for serene, light-filled Indian homes.",
-        image: "/home/hero-curtains.jpg",
-        imageAlt: "Sunlit luxury living room with champagne linen ripple-fold curtains and ivory sheers",
-        primaryCta: { label: "Explore Curtains", href: "/shop?category=Curtains" },
-        secondaryCta: {
-            label: "Book Free Site Measurement",
-            href: "https://wa.me/917404618501?text=Hi, I would like to book a free site measurement for curtains.",
-            external: true,
-        },
-        markerLabel: "Go to slide 1: Drapes Shaped by Architectural Light",
-    },
-    {
-        id: "precision-blinds",
-        eyebrow: "Smart Shade Studio",
-        headline: "Precision Control,",
-        italicAccent: "Whisper-Quiet Living.",
-        description:
-            "Motorized zebra, Roman, and blackout roller blinds tailored to exact millimetre tolerances and paired with smart home automation.",
-        image: "/home/hero-blinds.jpg",
-        imageAlt: "Modern master suite with warm taupe zebra and Roman window blinds filtering golden daylight",
-        primaryCta: { label: "Discover Blinds", href: "/shop?category=Blinds" },
-        secondaryCta: { label: "View Room Lookbook", href: "/#lookbook" },
-        markerLabel: "Go to slide 2: Precision Control Blinds",
-    },
-    {
-        id: "atelier-heritage",
-        eyebrow: "Chawla Atelier · Est. 1995",
-        headline: "Thirty Years of",
-        italicAccent: "Master Tailoring.",
-        description:
-            "From D'Décor-grade textiles and velvet upholstery to custom jumbo tracks and doorstep installation across Panipat and NCR.",
-        image: "/home/craft-tailoring.jpg",
-        imageAlt: "Bespoke drapery atelier table with linen, silk, and velvet swatches beside brass hardware",
-        primaryCta: { label: "Track Your Order", href: "/my-orders" },
-        secondaryCta: { label: "Visit Showroom", href: "/contact" },
-        markerLabel: "Go to slide 3: Master Tailoring Atelier",
-    },
-];
-
-export function HeroShowcaseCarousel() {
+export function HeroShowcaseCarousel({ slides: propSlides }: HeroShowcaseCarouselProps) {
+    const slides = propSlides && propSlides.length > 0 ? propSlides : DEFAULT_SITE_CONTENT.heroSlides;
     const trackRef = React.useRef<HTMLDivElement>(null);
     const [activeIndex, setActiveIndex] = React.useState(0);
     const [announcement, setAnnouncement] = React.useState("");
     const activeIndexRef = React.useRef(0);
-    const pendingTargetRef = React.useRef<number | null>(null);
-    const lastSettledRef = React.useRef(0);
-    const userInitiatedRef = React.useRef(false);
 
     const scrollToSlide = React.useCallback((index: number, fromUser = true) => {
         const track = trackRef.current;
-        if (!track) return;
-        const wrapped = ((index % SLIDES.length) + SLIDES.length) % SLIDES.length;
+        if (!track || slides.length === 0) return;
+        const wrapped = ((index % slides.length) + slides.length) % slides.length;
         userInitiatedRef.current = fromUser;
         pendingTargetRef.current = wrapped;
         activeIndexRef.current = wrapped;
@@ -84,18 +28,22 @@ export function HeroShowcaseCarousel() {
             left: wrapped * track.clientWidth,
             behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
         });
-    }, []);
+    }, [slides.length]);
+
+    const pendingTargetRef = React.useRef<number | null>(null);
+    const lastSettledRef = React.useRef(0);
+    const userInitiatedRef = React.useRef(false);
 
     React.useEffect(() => {
         const track = trackRef.current;
-        if (!track) return;
+        if (!track || slides.length === 0) return;
 
         let rafId = 0;
         let fallbackTimer: number | null = null;
 
         const handleSettle = () => {
             const width = track.clientWidth || 1;
-            const settled = Math.max(0, Math.min(SLIDES.length - 1, Math.round(track.scrollLeft / width)));
+            const settled = Math.max(0, Math.min(slides.length - 1, Math.round(track.scrollLeft / width)));
             pendingTargetRef.current = null;
             if (settled !== activeIndexRef.current) {
                 activeIndexRef.current = settled;
@@ -103,7 +51,7 @@ export function HeroShowcaseCarousel() {
             }
             if (userInitiatedRef.current && settled !== lastSettledRef.current) {
                 lastSettledRef.current = settled;
-                setAnnouncement(`Slide ${settled + 1} of ${SLIDES.length}: ${SLIDES[settled].headline} ${SLIDES[settled].italicAccent}`);
+                setAnnouncement(`Slide ${settled + 1} of ${slides.length}: ${slides[settled].headline} ${slides[settled].italicAccent}`);
             } else {
                 lastSettledRef.current = settled;
             }
@@ -118,7 +66,7 @@ export function HeroShowcaseCarousel() {
                 rafId = window.requestAnimationFrame(() => {
                     rafId = 0;
                     const width = track.clientWidth || 1;
-                    const nearest = Math.max(0, Math.min(SLIDES.length - 1, Math.round(track.scrollLeft / width)));
+                    const nearest = Math.max(0, Math.min(slides.length - 1, Math.round(track.scrollLeft / width)));
                     if (nearest !== activeIndexRef.current) {
                         activeIndexRef.current = nearest;
                         setActiveIndex(nearest);
@@ -139,7 +87,7 @@ export function HeroShowcaseCarousel() {
             if (rafId) window.cancelAnimationFrame(rafId);
             if (fallbackTimer) window.clearTimeout(fallbackTimer);
         };
-    }, []);
+    }, [slides]);
 
     return (
         <section
@@ -174,12 +122,12 @@ export function HeroShowcaseCarousel() {
                 aria-label="Campaign slides"
                 className="cpw-carousel-track focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-200"
             >
-                {SLIDES.map((slide, idx) => (
+                {slides.map((slide, idx) => (
                     <article
                         key={slide.id}
                         role="group"
                         aria-roledescription="slide"
-                        aria-label={`${idx + 1} of ${SLIDES.length}`}
+                        aria-label={`${idx + 1} of ${slides.length}`}
                         className="relative min-h-[540px] h-[76vh] max-h-[780px] w-full shrink-0"
                     >
                         <img
@@ -201,36 +149,38 @@ export function HeroShowcaseCarousel() {
                                 </p>
                                 <h1 className="font-serif text-4xl font-medium leading-[1.02] tracking-tight text-white sm:text-6xl lg:text-7xl">
                                     {slide.headline}{" "}
-                                    <span className="block italic font-normal text-[#E8D9C0]">
-                                        {slide.italicAccent}
-                                    </span>
+                                    {slide.italicAccent && (
+                                        <span className="block italic font-normal text-[#E8D9C0]">
+                                            {slide.italicAccent}
+                                        </span>
+                                    )}
                                 </h1>
                                 <p className="max-w-lg text-sm leading-relaxed text-stone-200 sm:text-base">
                                     {slide.description}
                                 </p>
                                 <div className="flex flex-wrap items-center gap-3 pt-2">
                                     <Link
-                                        href={slide.primaryCta.href}
+                                        href={slide.primaryCtaHref}
                                         className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#F6F1EA] px-7 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#1A1816] transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                                     >
-                                        {slide.primaryCta.label}
+                                        {slide.primaryCtaLabel}
                                         <ArrowRight className="h-3.5 w-3.5" />
                                     </Link>
-                                    {slide.secondaryCta.external ? (
+                                    {slide.secondaryCtaExternal ? (
                                         <a
-                                            href={slide.secondaryCta.href}
+                                            href={slide.secondaryCtaHref}
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/45 bg-black/25 px-7 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-white backdrop-blur-sm transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                                         >
-                                            {slide.secondaryCta.label}
+                                            {slide.secondaryCtaLabel}
                                         </a>
                                     ) : (
                                         <Link
-                                            href={slide.secondaryCta.href}
+                                            href={slide.secondaryCtaHref}
                                             className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/45 bg-black/25 px-7 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-white backdrop-blur-sm transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                                         >
-                                            {slide.secondaryCta.label}
+                                            {slide.secondaryCtaLabel}
                                         </Link>
                                     )}
                                 </div>
@@ -247,14 +197,14 @@ export function HeroShowcaseCarousel() {
             {/* Bottom slide markers */}
             <div className="absolute inset-x-0 bottom-6 z-20 container mx-auto flex max-w-screen-2xl items-center justify-center md:justify-start px-6 md:px-14">
                 <nav aria-label="Choose a slide" className="flex items-center gap-2">
-                    {SLIDES.map((slide, idx) => {
+                    {slides.map((slide, idx) => {
                         const isActive = activeIndex === idx;
                         return (
                             <button
                                 key={slide.id}
                                 type="button"
                                 aria-current={isActive ? "true" : undefined}
-                                aria-label={slide.markerLabel}
+                                aria-label={`Go to slide ${idx + 1}: ${slide.headline} ${slide.italicAccent}`.trim()}
                                 onClick={() => scrollToSlide(idx, true)}
                                 className="group flex h-8 items-center px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-full touch-manipulation"
                             >

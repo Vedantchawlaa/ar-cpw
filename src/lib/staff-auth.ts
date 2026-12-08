@@ -10,6 +10,15 @@ export async function getStaffSession() {
     return session;
 }
 
+/** Returns the session only for authenticated admin accounts (`role === "admin"`). */
+export async function getAdminSession() {
+    const session = await auth();
+    if (!session?.user) return null;
+    const role = (session.user as { role?: string }).role;
+    if (role !== "admin") return null;
+    return session;
+}
+
 /** Verifies an API request belongs to an authenticated staff/admin account. */
 export async function requireStaffApiSession() {
     const session = await auth();

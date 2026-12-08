@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
 // @ts-ignore
-import { Menu, X, ShoppingBag, Grid, Info, Mail, FileText, LogIn, LogOut, User, Package, ArrowLeftRight, Calculator } from "lucide-react";
+import { Menu, X, ShoppingBag, Grid, Info, Mail, FileText, LogIn, LogOut, User, Package, ArrowLeftRight, Calculator, Images } from "lucide-react";
 
 export function HamburgerMenu() {
     const [isOpen, setIsOpen] = useState(false);
@@ -31,11 +31,12 @@ export function HamburgerMenu() {
     }, [isOpen]);
 
     const menuItems = [
-        { href: "/#collections", icon: Grid, label: "Collections" },
+        { href: "/collections", icon: Grid, label: "Collections" },
+        { href: "/lookbook", icon: Images, label: "Lookbook" },
         { href: "/estimate", icon: Calculator, label: "Instant Estimate" },
         { href: "/shop", icon: ShoppingBag, label: "Shop Boutique" },
         { href: "/blog", icon: FileText, label: "Design Journal" },
-        { href: "/#craft", icon: Info, label: "Our Atelier" },
+        { href: "/atelier", icon: Info, label: "Our Atelier" },
         { href: "/contact", icon: Mail, label: "Contact Us" },
     ];
 

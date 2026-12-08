@@ -7,9 +7,16 @@ import { ArrowLeftRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { HamburgerMenu } from "@/components/shop/HamburgerMenu";
 import { UserMenu } from "@/components/layout/UserMenu";
+import { DEFAULT_SITE_CONTENT } from "@/lib/site-content";
 import { cn } from "@/lib/utils";
 
-export function PublicHeader() {
+interface PublicHeaderProps {
+    headerTagline?: string;
+}
+
+export function PublicHeader({
+    headerTagline = DEFAULT_SITE_CONTENT.announcement.headerTagline,
+}: PublicHeaderProps) {
     const pathname = usePathname();
     const { data: session } = useSession();
     const role = (session?.user as { role?: string } | undefined)?.role;
@@ -17,12 +24,12 @@ export function PublicHeader() {
     const staffHref = role === "admin" ? "/dashboard" : "/leads";
 
     const navItems = [
-        { href: "/#collections", label: "Collections" },
-        { href: "/#lookbook", label: "Lookbook" },
+        { href: "/collections", label: "Collections" },
+        { href: "/lookbook", label: "Lookbook" },
         { href: "/estimate", label: "Estimate" },
         { href: "/shop", label: "Shop" },
         { href: "/blog", label: "Journal" },
-        { href: "/#craft", label: "Atelier" },
+        { href: "/atelier", label: "Atelier" },
         { href: "/contact", label: "Contact" },
     ];
 
@@ -87,6 +94,11 @@ export function PublicHeader() {
                     <HamburgerMenu />
                 </div>
             </div>
+            {headerTagline && (
+                <div className="border-t border-stone-200/70 bg-[#F4EFE8]/95 px-4 py-1.5 text-center text-[10px] sm:text-[11px] font-semibold tracking-[0.22em] uppercase text-[#6C5840]">
+                    {headerTagline}
+                </div>
+            )}
         </header>
     );
 }

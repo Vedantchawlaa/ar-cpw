@@ -21,12 +21,40 @@ export async function GET(
             .replace(/["\\\r\n]/g, "_");
         const encodedUtf8 = encodeURIComponent(attachment.filename);
 
-        // Return the binary data with correct headers
+        const totalBytes = attachment.data.byteLength;
+        const baseHeaders = {
+            "Content-Type": attachment.mimeType || "application/octet-stream",
+            "Content-Disposition": `inline; filename="${safeAscii}"; filename*=UTF-8''${encodedUtf8}`,
+            "Accept-Ranges": "bytes",
+            "Cache-Control": "public, max-age=31536000, immutable",
+        };
+
+        const rangeHeader = request.headers.get("range");
+        if (rangeHeader && totalBytes > 0) {
+            const match = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim());
+            if (match) {
+                const start = match[1] ? Number(match[1]) : 0;
+                const requestedEnd = match[2] ? Number(match[2]) : totalBytes - 1;
+                const end = Math.min(totalBytes - 1, requestedEnd);
+
+                if (start >= 0 && start <= end && start < totalBytes) {
+                    const chunk = new Uint8Array(attachment.data.subarray(start, end + 1));
+                    return new NextResponse(chunk, {
+                        status: 206,
+                        headers: {
+                            ...baseHeaders,
+                            "Content-Range": `bytes ${start}-${end}/${totalBytes}`,
+                            "Content-Length": String(chunk.byteLength),
+                        },
+                    });
+                }
+            }
+        }
+
         return new NextResponse(new Uint8Array(attachment.data), {
             headers: {
-                "Content-Type": attachment.mimeType || "application/octet-stream",
-                "Content-Disposition": `inline; filename="${safeAscii}"; filename*=UTF-8''${encodedUtf8}`,
-                "Cache-Control": "public, max-age=31536000, immutable",
+                ...baseHeaders,
+                "Content-Length": String(totalBytes),
             },
         });
     } catch (error) {
