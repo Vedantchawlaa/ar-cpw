@@ -3,9 +3,16 @@
 import { QuotationWithRelations } from "@/lib/types/quotation";
 import { useRef, useState, useEffect } from "react";
 import { Button } from "@/components/ui/Button";
-import { formatDate, formatCurrency } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
+import {
+    formatMoney,
+    getCurrencyInfo,
+    normalizeCurrencyCode,
+    normalizeQuotationRegion,
+    roundCurrencyAmount,
+} from "@/lib/currency";
 // @ts-ignore
-import { Printer, Share2, Pencil, Check, X, Edit, Download, MessageSquare, Bell } from "lucide-react";
+import { Printer, Share2, Pencil, Check, X, Edit, Download, MessageSquare, Bell, Globe } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { toWords } from 'number-to-words';
@@ -130,9 +137,9 @@ export default function QuotationPrint({ quotation, layoutMode: initialLayout = 
 
             let message = "";
             if (type === 'share') {
-                message = `Hi ${quotation.lead.name}, here is your quotation #${quotation.number} for ₹${displayTotal.toLocaleString()}. - CHAWLA PARDE WALA`;
+                message = `Hi ${quotation.lead.name}, here is your quotation #${quotation.number} for ${formatMoney(displayTotal, currencyCode)}. - CHAWLA PARDE WALA`;
             } else {
-                message = `Hi ${quotation.lead.name}, just a gentle reminder regarding the pending balance of ₹${balanceDue.toLocaleString()} for your quotation #${quotation.number}. Hope you're doing well! - CHAWLA PARDE WALA`;
+                message = `Hi ${quotation.lead.name}, just a gentle reminder regarding the pending balance of ${formatMoney(balanceDue, currencyCode)} for your quotation #${quotation.number}. Hope you're doing well! - CHAWLA PARDE WALA`;
             }
 
             const element = document.getElementById('quotation-content');
@@ -161,9 +168,9 @@ export default function QuotationPrint({ quotation, layoutMode: initialLayout = 
 
             let message = "";
             if (type === 'share') {
-                message = `Hi ${quotation.lead.name}, here is your quotation #${quotation.number} for ₹${displayTotal.toLocaleString()}. - CHAWLA PARDE WALA`;
+                message = `Hi ${quotation.lead.name}, here is your quotation #${quotation.number} for ${formatMoney(displayTotal, currencyCode)}. - CHAWLA PARDE WALA`;
             } else {
-                message = `Hi ${quotation.lead.name}, just a gentle reminder regarding the pending balance of ₹${balanceDue.toLocaleString()} for your quotation #${quotation.number}. Hope you're doing well! - CHAWLA PARDE WALA`;
+                message = `Hi ${quotation.lead.name}, just a gentle reminder regarding the pending balance of ${formatMoney(balanceDue, currencyCode)} for your quotation #${quotation.number}. Hope you're doing well! - CHAWLA PARDE WALA`;
             }
 
             window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank');
@@ -178,6 +185,15 @@ export default function QuotationPrint({ quotation, layoutMode: initialLayout = 
         await generatePDFWithWatermark(element, `Estimate_${quotation.number}.pdf`, true);
     };
 
+    const currencyCode = normalizeCurrencyCode(quotation.currency);
+    const currencyInfo = getCurrencyInfo(currencyCode);
+    const quotationRegion = normalizeQuotationRegion(
+        quotation.region || (currencyCode !== "INR" ? "WORLDWIDE" : "INDIA")
+    );
+    const isWorldwide = quotationRegion === "WORLDWIDE";
+    const fmt = (amount: number) =>
+        formatMoney(amount, currencyCode, { minDecimals: currencyInfo.decimals === 2 && amount % 1 !== 0 ? 2 : 0, maxDecimals: 2 });
+
     const safeTax = quotation.tax || 0;
     const safeDiscount = quotation.discount || 0;
     const safeSubtotal = quotation.subtotal || 0;
@@ -186,20 +202,23 @@ export default function QuotationPrint({ quotation, layoutMode: initialLayout = 
 
     // Calculate actual discount amount based on type
     const discountAmount = quotation.discountType === 'PERCENTAGE'
-        ? (safeSubtotal * safeDiscount) / 100
+        ? roundCurrencyAmount((safeSubtotal * safeDiscount) / 100, currencyCode)
         : safeDiscount;
 
     const baseTotal = safeSubtotal + safeTax - discountAmount + safePreviousBalance;
-    const displayTotal = Math.round(baseTotal);
+    const displayTotal = roundCurrencyAmount(baseTotal, currencyCode);
     const roundOff = displayTotal - baseTotal;
-    const balanceDue = Math.max(0, displayTotal - safeReceivedAmount);
-    const itemDiscountTotal = quotation.items.reduce((sum, item) => {
-        if (item.discount && item.discount > 0) {
-            const discountedRate = Math.round(item.rate * (1 - item.discount / 100));
-            return sum + ((item.rate - discountedRate) * item.quantity);
-        }
-        return sum;
-    }, 0);
+    const balanceDue = Math.max(0, roundCurrencyAmount(displayTotal - safeReceivedAmount, currencyCode));
+    const itemDiscountTotal = roundCurrencyAmount(
+        quotation.items.reduce((sum, item) => {
+            if (item.discount && item.discount > 0) {
+                const discountedRate = roundCurrencyAmount(item.rate * (1 - item.discount / 100), currencyCode);
+                return sum + ((item.rate - discountedRate) * item.quantity);
+            }
+            return sum;
+        }, 0),
+        currencyCode
+    );
 
     const hasTax = safeTax > 0;
     const hasDiscount = discountAmount > 0;
@@ -315,6 +334,11 @@ export default function QuotationPrint({ quotation, layoutMode: initialLayout = 
                         <div>
                             <div className={`${layoutMode === 'compact' ? 'text-2xl' : 'text-4xl'} font-light tracking-[0.2em] uppercase mb-1 transition-all text-zinc-300`}>ESTIMATE</div>
                             <div className={`${layoutMode === 'compact' ? 'text-lg' : 'text-xl'} font-bold text-zinc-900 transition-all`}>#{quotation.number}</div>
+                            {(isWorldwide || currencyCode !== "INR") && (
+                                <div className="mt-1 inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-zinc-700">
+                                    {isWorldwide ? "Worldwide" : "Domestic"} · {currencyCode}
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -334,7 +358,7 @@ export default function QuotationPrint({ quotation, layoutMode: initialLayout = 
                             {quotation.items.map((item, idx) => {
                                 const hasItemDiscount = (item.discount || 0) > 0;
                                 const originalRate = item.rate;
-                                const discountedRate = hasItemDiscount ? Math.round(item.rate * (1 - item.discount! / 100)) : item.rate;
+                                const discountedRate = hasItemDiscount ? roundCurrencyAmount(item.rate * (1 - item.discount! / 100), currencyCode) : item.rate;
                                 
                                 return (
                                 <tr key={idx} className="hover:bg-zinc-50/50 break-inside-avoid">
@@ -355,14 +379,14 @@ export default function QuotationPrint({ quotation, layoutMode: initialLayout = 
                                     <td className={`px-4 ${layoutMode === 'compact' ? 'py-3' : 'py-5'} text-right whitespace-nowrap font-medium`}>
                                         {hasItemDiscount ? (
                                             <div className="inline-flex flex-col items-end leading-none">
-                                                <del className="text-[10px] text-zinc-400 mb-1">₹{formatCurrency(originalRate)}</del>
-                                                <span className="text-zinc-900 font-bold">₹{formatCurrency(discountedRate)}</span>
+                                                <del className="text-[10px] text-zinc-400 mb-1">{fmt(originalRate)}</del>
+                                                <span className="text-zinc-900 font-bold">{fmt(discountedRate)}</span>
                                             </div>
                                         ) : (
-                                            <span>₹{formatCurrency(originalRate)}</span>
+                                            <span>{fmt(originalRate)}</span>
                                         )}
                                     </td>
-                                    <td className={`px-4 ${layoutMode === 'compact' ? 'py-3' : 'py-5'} text-right font-bold whitespace-nowrap text-zinc-900`}>₹{formatCurrency(item.amount)}</td>
+                                    <td className={`px-4 ${layoutMode === 'compact' ? 'py-3' : 'py-5'} text-right font-bold whitespace-nowrap text-zinc-900`}>{fmt(item.amount)}</td>
                                 </tr>
                             )})}
                         </tbody>
@@ -393,7 +417,7 @@ export default function QuotationPrint({ quotation, layoutMode: initialLayout = 
                                             {s.rate !== undefined && s.rate !== null && s.rate !== "" && (
                                                 <span>
                                                     {typeof s.rate === 'number' || !isNaN(Number(s.rate))
-                                                        ? `₹${formatCurrency(Number(s.rate))}`
+                                                        ? fmt(Number(s.rate))
                                                         : s.rate}
                                                 </span>
                                             )}
@@ -407,73 +431,88 @@ export default function QuotationPrint({ quotation, layoutMode: initialLayout = 
 
                 {/* SUMMARY ROW with Left-Aligned QR */}
                 <div className="relative z-10 flex justify-between items-end gap-8 mb-4 break-inside-avoid">
-                    {/* Enlarged QR Code on the Left */}
+                    {/* Enlarged QR Code on the Left (INR) or International Currency Note (Worldwide/Non-INR) */}
                     <div className="flex flex-col items-start gap-2">
-                        <div className="h-48 w-48 bg-white p-2 border-2 border-zinc-100 rounded-xl shadow-sm overflow-hidden flex items-center justify-center">
-                            <img
-                                src="/qr.png"
-                                alt="Payment QR"
-                                className="w-full h-full object-contain"
-                                onError={(e) => {
-                                    console.error("QR Code failed to load");
-                                    e.currentTarget.style.display = 'none';
-                                    const parent = e.currentTarget.parentElement;
-                                    if (parent) {
-                                        const errorMsg = document.createElement('div');
-                                        errorMsg.className = 'text-[10px] text-zinc-400 font-bold text-center p-4';
-                                        errorMsg.innerText = 'PAYMENT QR NOT FOUND\nPLEASE CHECK /public/qr.png';
-                                        parent.appendChild(errorMsg);
-                                    }
-                                }}
-                            />
-                        </div>
+                        {currencyCode === "INR" ? (
+                            <div className="h-48 w-48 bg-white p-2 border-2 border-zinc-100 rounded-xl shadow-sm overflow-hidden flex items-center justify-center">
+                                <img
+                                    src="/qr.png"
+                                    alt="Payment QR"
+                                    className="w-full h-full object-contain"
+                                    onError={(e) => {
+                                        console.error("QR Code failed to load");
+                                        e.currentTarget.style.display = 'none';
+                                        const parent = e.currentTarget.parentElement;
+                                        if (parent) {
+                                            const errorMsg = document.createElement('div');
+                                            errorMsg.className = 'text-[10px] text-zinc-400 font-bold text-center p-4';
+                                            errorMsg.innerText = 'PAYMENT QR NOT FOUND\nPLEASE CHECK /public/qr.png';
+                                            parent.appendChild(errorMsg);
+                                        }
+                                    }}
+                                />
+                            </div>
+                        ) : (
+                            <div className="max-w-[230px] rounded-xl border border-zinc-200 bg-zinc-50/80 p-4 space-y-1.5">
+                                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                                    <Globe className="h-3.5 w-3.5 text-zinc-700" />
+                                    <span>{isWorldwide ? "Worldwide Order" : "International Settlement"}</span>
+                                </div>
+                                <div className="text-sm font-bold text-zinc-900">
+                                    {currencyInfo.code} · {currencyInfo.name}
+                                </div>
+                                <p className="text-[10px] leading-relaxed text-zinc-500">
+                                    International bank wire / SWIFT &amp; export shipping instructions provided by the studio upon confirmation.
+                                </p>
+                            </div>
+                        )}
                     </div>
 
                     {/* Total Summary on the Right */}
                     <div className={`${layoutMode === 'compact' ? 'w-full md:w-72' : 'w-full md:w-80'} space-y-3`}>
                         <div className="flex justify-between text-zinc-500 font-semibold text-[11px] uppercase tracking-wider">
                             <span>Subtotal</span>
-                            <span className="text-zinc-900">₹{formatCurrency(quotation.subtotal)}</span>
+                            <span className="text-zinc-900">{fmt(quotation.subtotal)}</span>
                         </div>
 
                         {hasTax && (
                             <div className="flex justify-between text-zinc-500 font-semibold text-[11px] uppercase tracking-wider">
-                                <span>Tax (GST)</span>
-                                <span className="text-zinc-900">₹{formatCurrency(quotation.tax)}</span>
+                                <span>{isWorldwide ? "Tax / VAT" : "Tax (GST)"}</span>
+                                <span className="text-zinc-900">{fmt(quotation.tax)}</span>
                             </div>
                         )}
 
                         {hasDiscount && (
                             <div className="flex justify-between text-green-600 font-semibold text-[11px] uppercase tracking-wider">
                                 <span>Discount {quotation.discountCode ? `(${quotation.discountCode})` : ''}</span>
-                                <span>-₹{formatCurrency(discountAmount)}</span>
+                                <span>-{fmt(discountAmount)}</span>
                             </div>
                         )}
 
                         {itemDiscountTotal > 0 && (
                             <div className="flex justify-between text-green-600 font-semibold text-[11px] uppercase tracking-wider italic">
                                 <span>Item Discounts Savings</span>
-                                <span>-₹{formatCurrency(itemDiscountTotal)}</span>
+                                <span>-{fmt(itemDiscountTotal)}</span>
                             </div>
                         )}
 
                         {hasPrevBalance && (
                             <div className="flex justify-between text-amber-600 font-semibold text-[11px] uppercase tracking-wider">
                                 <span>Previous Balance</span>
-                                <span>+₹{formatCurrency(safePreviousBalance)}</span>
+                                <span>+{fmt(safePreviousBalance)}</span>
                             </div>
                         )}
 
                         {Math.abs(roundOff) > 0.001 && (
                             <div className="flex justify-between text-zinc-400 font-semibold text-[10px] uppercase tracking-wider italic">
                                 <span>Round Off</span>
-                                <span>{roundOff >= 0 ? "+" : ""}₹{roundOff.toFixed(2)}</span>
+                                <span>{roundOff >= 0 ? "+" : ""}{currencyInfo.symbol}{Math.abs(roundOff).toFixed(2)}</span>
                             </div>
                         )}
 
                         <div className={`flex justify-between border-t-2 border-zinc-900 ${layoutMode === 'compact' ? 'pt-3 text-lg' : 'pt-4 text-xl'} font-bold text-zinc-900`}>
                             <span className="uppercase tracking-[0.15em]">Grand Total</span>
-                            <span>₹{formatCurrency(displayTotal)}</span>
+                            <span>{fmt(displayTotal)}</span>
                         </div>
 
                         <div className="flex justify-between items-center text-zinc-500 font-bold text-[11px] uppercase tracking-wider group">
@@ -493,7 +532,7 @@ export default function QuotationPrint({ quotation, layoutMode: initialLayout = 
                                     </>
                                 ) : (
                                     <>
-                                        <span>₹{formatCurrency(receivedAmount)}</span>
+                                        <span>{fmt(receivedAmount)}</span>
                                         {!customerMode && (
                                             <button
                                                 onClick={() => setIsEditingReceived(true)}
@@ -504,13 +543,13 @@ export default function QuotationPrint({ quotation, layoutMode: initialLayout = 
                                         )}
                                     </>
                                 )}
-                                <span className="hidden print:inline ml-1 font-bold">₹{formatCurrency(receivedAmount)}</span>
+                                <span className="hidden print:inline ml-1 font-bold">{fmt(receivedAmount)}</span>
                             </div>
                         </div>
 
                         <div className={`flex justify-between border-t border-zinc-200 mt-2 ${layoutMode === 'compact' ? 'pt-3 text-lg' : 'pt-4 text-xl'} font-bold ${balanceDue > 0 ? 'text-red-600' : 'text-green-600'}`}>
                             <span className="uppercase tracking-widest text-xs text-zinc-400 font-bold self-center">Balance Due</span>
-                            <span>₹{formatCurrency(balanceDue)}</span>
+                            <span>{fmt(balanceDue)}</span>
                         </div>
                     </div>
                 </div>
@@ -519,7 +558,17 @@ export default function QuotationPrint({ quotation, layoutMode: initialLayout = 
                 <div className="relative z-10 pt-4 border-t border-zinc-50">
                     <div className={`${layoutMode === 'compact' ? 'text-[10px]' : 'text-xs'} text-zinc-400 font-bold uppercase tracking-wide`}>
                         Amount in words: <span className="text-zinc-900 italic">
-                            {isFinite(balanceDue) ? toWords(Math.round(balanceDue)).toUpperCase().replace(/,/g, '') : 'ZERO'} RUPEES ONLY
+                            {(() => {
+                                if (!isFinite(balanceDue)) return `ZERO ${currencyInfo.unitPlural.toUpperCase()} ONLY`;
+                                const wholePart = Math.floor(balanceDue);
+                                const subUnit = currencyInfo.decimals > 0 ? Math.round((balanceDue - wholePart) * 100) : 0;
+                                const wholeWords = toWords(wholePart).toUpperCase().replace(/,/g, '');
+                                const majorLabel = (wholePart === 1 ? currencyInfo.unitSingular : currencyInfo.unitPlural).toUpperCase();
+                                const subWords = subUnit > 0
+                                    ? ` AND ${toWords(subUnit).toUpperCase().replace(/,/g, '')} ${(subUnit === 1 ? currencyInfo.subUnitSingular : currencyInfo.subUnitPlural).toUpperCase()}`
+                                    : '';
+                                return `${wholeWords} ${majorLabel}${subWords} ONLY`;
+                            })()}
                         </span>
                     </div>
                 </div>
@@ -532,6 +581,9 @@ export default function QuotationPrint({ quotation, layoutMode: initialLayout = 
                             <li>Estimate is valid for 7 days from issue.</li>
                             <li>50% advance required to initiate order.</li>
                             <li>Balance must be cleared before/on delivery.</li>
+                            {(isWorldwide || currencyCode !== "INR") && (
+                                <li>Quoted in {currencyInfo.code} ({currencyInfo.name}); international shipping/duties as agreed.</li>
+                            )}
                         </ul>
                     </div>
                     <div className="flex flex-col items-end justify-end">

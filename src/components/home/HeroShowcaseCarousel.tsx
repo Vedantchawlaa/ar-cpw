@@ -29,9 +29,8 @@ const SLIDES: HeroSlide[] = [
         imageAlt: "Sunlit luxury living room with champagne linen ripple-fold curtains and ivory sheers",
         primaryCta: { label: "Explore Curtains", href: "/shop?category=Curtains" },
         secondaryCta: {
-            label: "Book Free Site Measurement",
-            href: "https://wa.me/917404618501?text=Hi, I would like to book a free site measurement for curtains.",
-            external: true,
+            label: "Get Instant Estimate",
+            href: "/estimate",
         },
         markerLabel: "Go to slide 1: Drapes Shaped by Architectural Light",
     },

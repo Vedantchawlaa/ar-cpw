@@ -16,6 +16,8 @@ export interface Quotation {
     services?: any; // Array of { label: string, enabled: boolean }
     deadline?: Date | string | null;
     orderProgress?: unknown;
+    region?: string;
+    currency?: string;
     createdAt: Date;
     updatedAt: Date;
 }

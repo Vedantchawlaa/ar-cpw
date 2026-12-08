@@ -15,6 +15,7 @@ import { getAllShopProducts } from "@/lib/actions/shop-product-actions";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { HeroShowcaseCarousel } from "@/components/home/HeroShowcaseCarousel";
 import { LookbookSpotlight } from "@/components/home/LookbookSpotlight";
+import { InstantEstimateCalculator } from "@/components/estimate/InstantEstimateCalculator";
 import { formatCurrency } from "@/lib/utils";
 
 interface FeaturedShopProduct {
@@ -212,7 +213,12 @@ export default async function HomePage() {
                 {/* 4. Interactive Room & Fabric Lookbook */}
                 <LookbookSpotlight />
 
-                {/* 5. Bespoke Atelier Journey + Live Order Tracking */}
+                {/* 5. Get Instant Estimate Calculator */}
+                <section id="instant-estimate" className="py-20 md:py-28 bg-[#F4EFE8] border-y border-[#E6DDD0]">
+                    <InstantEstimateCalculator embedded />
+                </section>
+
+                {/* 6. Bespoke Atelier Journey + Live Order Tracking */}
                 <section id="craft" className="py-20 md:py-28 bg-white">
                     <div className="container mx-auto max-w-screen-2xl px-6 md:px-10">
                         <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
@@ -471,6 +477,7 @@ export default async function HomePage() {
                                 Client Services
                             </h3>
                             <ul className="space-y-2 text-xs">
+                                <li><Link href="/estimate" className="hover:text-[#1A1816] transition-colors">Instant Estimate</Link></li>
                                 <li><Link href="/my-orders" className="hover:text-[#1A1816] transition-colors">Track Your Order</Link></li>
                                 <li><Link href="/ar" className="hover:text-[#1A1816] transition-colors">AR Curtain Visualizer</Link></li>
                                 <li><Link href="/blog" className="hover:text-[#1A1816] transition-colors">Design Journal</Link></li>

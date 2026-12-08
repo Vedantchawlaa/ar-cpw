@@ -39,6 +39,7 @@ import {
 } from "@/lib/order-linking";
 import type { OrderProgressData } from "@/lib/order-progress";
 import { cn, formatCurrency } from "@/lib/utils";
+import { formatMoney, normalizeCurrencyCode, roundCurrencyAmount } from "@/lib/currency";
 
 interface MyOrdersClientProps {
     orders: WebOrderRecord[];
@@ -144,6 +145,8 @@ function toQuotationWithRelations(est: LinkedEstimateRecord): QuotationWithRelat
         services: est.services,
         deadline: est.deadline,
         orderProgress: est.orderProgress,
+        region: est.region,
+        currency: est.currency,
         createdAt: new Date(est.createdAt),
         updatedAt: new Date(est.updatedAt),
         lead: {
@@ -599,7 +602,9 @@ export function MyOrdersClient({ orders, linkedEstimates = [], isStaff = false }
                                 const expandKey = `est-${est.id}`;
                                 const isExpanded = expandedIds.has(expandKey);
                                 const tracking = mapQuotationStatusToTrackingStage(est.status);
-                                const balanceDue = Math.max(0, Math.round(est.total) - (est.receivedAmount || 0));
+                                const estCurrency = normalizeCurrencyCode(est.currency);
+                                const estTotal = roundCurrencyAmount(est.total, estCurrency);
+                                const balanceDue = Math.max(0, roundCurrencyAmount(estTotal - (est.receivedAmount || 0), estCurrency));
 
                                 return (
                                     <div key={est.linkId} className="bg-white rounded-lg border border-slate-200 overflow-hidden">
@@ -632,10 +637,10 @@ export function MyOrdersClient({ orders, linkedEstimates = [], isStaff = false }
                                                 </div>
                                                 <div className="text-right">
                                                     <div className="text-2xl font-bold text-slate-900">
-                                                        ₹{formatCurrency(Math.round(est.total))}
+                                                        {formatMoney(estTotal, estCurrency)}
                                                     </div>
                                                     <div className="text-xs text-slate-500">
-                                                        Paid ₹{formatCurrency(est.receivedAmount || 0)} · Bal ₹{formatCurrency(balanceDue)}
+                                                        Paid {formatMoney(est.receivedAmount || 0, estCurrency)} · Bal {formatMoney(balanceDue, estCurrency)}
                                                     </div>
                                                 </div>
                                             </div>

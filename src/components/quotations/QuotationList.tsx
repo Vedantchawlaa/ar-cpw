@@ -5,14 +5,15 @@ import { QuotationWithRelations } from "@/lib/types/quotation";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 // @ts-ignore
-import { Plus, Printer, Trash2, MessageSquare, Bell } from "lucide-react";
+import { Plus, Printer, Trash2, MessageSquare, Bell, Globe } from "lucide-react";
 import Link from "next/link";
 import { deleteQuotation } from "@/lib/actions/quotation-actions";
 import QuotationPrint from "./QuotationPrint";
 import { QuotationStatusSelect } from "./QuotationStatusSelect";
 import { OrderProgressDialog } from "./OrderProgressDialog";
 import { DownloadClientFileButton } from "@/components/leads/ClientFileButton";
-import { formatDate, formatCurrency } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
+import { formatMoney, normalizeCurrencyCode, normalizeQuotationRegion, roundCurrencyAmount } from "@/lib/currency";
 
 interface QuotationListProps {
     initialQuotations: QuotationWithRelations[];
@@ -42,14 +43,15 @@ export default function QuotationList({ initialQuotations }: QuotationListProps)
                 let phone = quotation.lead.phone.replace(/[^0-9]/g, '');
                 if (phone.length === 10) phone = '91' + phone;
 
+                const currencyCode = normalizeCurrencyCode(quotation.currency);
                 let message = "";
-                const roundedTotal = Math.round(quotation.subtotal + (quotation.tax || 0) - (quotation.discount || 0));
-                const balanceDue = Math.max(0, roundedTotal - (quotation.receivedAmount || 0));
+                const roundedTotal = roundCurrencyAmount(quotation.subtotal + (quotation.tax || 0) - (quotation.discount || 0), currencyCode);
+                const balanceDue = Math.max(0, roundCurrencyAmount(roundedTotal - (quotation.receivedAmount || 0), currencyCode));
 
                 if (type === 'share') {
-                    message = `Hi ${quotation.lead.name}, here is your quotation #${quotation.number} for ₹${formatCurrency(roundedTotal)}. - CHAWLA PARDE WALA`;
+                    message = `Hi ${quotation.lead.name}, here is your quotation #${quotation.number} for ${formatMoney(roundedTotal, currencyCode)}. - CHAWLA PARDE WALA`;
                 } else {
-                    message = `Hi ${quotation.lead.name}, just a gentle reminder regarding the pending balance of ₹${formatCurrency(balanceDue)} for your quotation #${quotation.number}. Hope you're doing well! - CHAWLA PARDE WALA`;
+                    message = `Hi ${quotation.lead.name}, just a gentle reminder regarding the pending balance of ${formatMoney(balanceDue, currencyCode)} for your quotation #${quotation.number}. Hope you're doing well! - CHAWLA PARDE WALA`;
                 }
 
                 const element = document.getElementById(`quotation-share-${quotation.id}`);
@@ -79,13 +81,14 @@ export default function QuotationList({ initialQuotations }: QuotationListProps)
                 let phone = quotation.lead.phone.replace(/[^0-9]/g, '');
                 if (phone.length === 10) phone = '91' + phone;
 
+                const currencyCode = normalizeCurrencyCode(quotation.currency);
                 let message = "";
-                const balanceDue = Math.max(0, quotation.total - (quotation.receivedAmount || 0));
+                const balanceDue = Math.max(0, roundCurrencyAmount(quotation.total - (quotation.receivedAmount || 0), currencyCode));
 
                 if (type === 'share') {
-                    message = `Hi ${quotation.lead.name}, here is your quotation #${quotation.number} for ₹${formatCurrency(quotation.total)}. - CHAWLA PARDE WALA`;
+                    message = `Hi ${quotation.lead.name}, here is your quotation #${quotation.number} for ${formatMoney(quotation.total, currencyCode)}. - CHAWLA PARDE WALA`;
                 } else {
-                    message = `Hi ${quotation.lead.name}, just a gentle reminder regarding the pending balance of ₹${formatCurrency(balanceDue)} for your quotation #${quotation.number}. Hope you're doing well! - CHAWLA PARDE WALA`;
+                    message = `Hi ${quotation.lead.name}, just a gentle reminder regarding the pending balance of ${formatMoney(balanceDue, currencyCode)} for your quotation #${quotation.number}. Hope you're doing well! - CHAWLA PARDE WALA`;
                 }
 
                 window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank');
@@ -141,14 +144,25 @@ export default function QuotationList({ initialQuotations }: QuotationListProps)
                             ) : (
                                 initialQuotations.map((quotation) => (
                                     <tr key={quotation.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
-                                        <td className="px-4 py-3 font-medium">{quotation.number}</td>
+                                        <td className="px-4 py-3 font-medium">
+                                            <div>{quotation.number}</div>
+                                            {(normalizeQuotationRegion(quotation.region) === "WORLDWIDE" || normalizeCurrencyCode(quotation.currency) !== "INR") && (
+                                                <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                                                    <Globe className="h-2.5 w-2.5" />
+                                                    Worldwide · {normalizeCurrencyCode(quotation.currency)}
+                                                </span>
+                                            )}
+                                        </td>
                                         <td className="px-4 py-3 text-zinc-500">{formatDate(quotation.date)}</td>
                                         <td className="px-4 py-3">
                                             <div className="font-medium text-zinc-900 dark:text-zinc-100">{quotation.lead.name}</div>
                                             <div className="text-xs text-zinc-500">{quotation.lead.city}</div>
                                         </td>
                                         <td className="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">
-                                            ₹{formatCurrency(Math.round(quotation.subtotal + (quotation.tax || 0) - (quotation.discount || 0)))}
+                                            {formatMoney(
+                                                roundCurrencyAmount(quotation.subtotal + (quotation.tax || 0) - (quotation.discount || 0), quotation.currency),
+                                                quotation.currency
+                                            )}
                                         </td>
                                         <td className="px-4 py-3">
                                             <div className="flex flex-wrap items-center gap-2">

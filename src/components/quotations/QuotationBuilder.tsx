@@ -5,10 +5,21 @@ import { useRouter } from "next/navigation";
 import { createQuotation, updateQuotation, type QuotationWithRelations } from "@/lib/actions/quotation-actions";
 import { getProducts, upsertProduct } from "@/lib/actions/product-actions";
 import { cn } from "@/lib/utils";
+import {
+    SUPPORTED_CURRENCIES,
+    convertInrToCurrency,
+    formatMoney,
+    getCurrencyInfo,
+    normalizeCurrencyCode,
+    normalizeQuotationRegion,
+    roundCurrencyAmount,
+    type CurrencyCode,
+    type QuotationRegion,
+} from "@/lib/currency";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/components/ui/Card";
-import { Save, Plus, Trash2, Search, Database, Check } from "lucide-react";
+import { Save, Plus, Trash2, Search, Database, Check, Globe } from "lucide-react";
 import { Lead } from "@/lib/types/lead";
 import { SearchableSelect, type Option } from "@/components/ui/SearchableSelect";
 
@@ -99,7 +110,18 @@ export default function QuotationBuilder({ leads, initialData, initialItems, ini
     // The builder state says `taxRate` (percentage).
     // If we have `initialData.tax`, `subtotal` is known. `taxRate = (tax / subtotal) * 100`.
 
+    const initialRegion: QuotationRegion = normalizeQuotationRegion(
+        initialData?.region || (initialData?.currency && normalizeCurrencyCode(initialData.currency) !== "INR" ? "WORLDWIDE" : "INDIA")
+    );
+    const initialCurrency: CurrencyCode = normalizeCurrencyCode(
+        initialData?.currency || (initialRegion === "WORLDWIDE" ? "USD" : "INR")
+    );
+
     const [taxRate, setTaxRate] = useState(0);
+    const [region, setRegion] = useState<QuotationRegion>(initialRegion);
+    const [currency, setCurrency] = useState<CurrencyCode>(initialCurrency);
+    const [exchangeRate, setExchangeRate] = useState<number>(() => getCurrencyInfo(initialCurrency).approxInrRate);
+    const [autoConvertCatalog, setAutoConvertCatalog] = useState<boolean>(true);
     const [discount, setDiscount] = useState(initialData?.discount || 0);
     const [discountType, setDiscountType] = useState(initialData?.discountType || 'FIXED');
     const [discountCode, setDiscountCode] = useState(initialData?.discountCode || "");
@@ -115,6 +137,45 @@ export default function QuotationBuilder({ leads, initialData, initialItems, ini
     );
     const [savedProducts, setSavedProducts] = useState<Record<string, boolean>>({});
 
+    const currencyInfo = getCurrencyInfo(currency);
+    const currencySymbol = currencyInfo.symbol.trim();
+    const isWorldwide = region === "WORLDWIDE";
+
+    const handleRegionChange = (nextRegion: QuotationRegion) => {
+        setRegion(nextRegion);
+        if (nextRegion === "INDIA") {
+            setCurrency("INR");
+            setExchangeRate(1);
+        } else if (currency === "INR") {
+            setCurrency("USD");
+            setExchangeRate(getCurrencyInfo("USD").approxInrRate);
+        }
+    };
+
+    const handleCurrencyChange = (nextCode: CurrencyCode) => {
+        setCurrency(nextCode);
+        if (nextCode !== "INR" && region !== "WORLDWIDE") {
+            setRegion("WORLDWIDE");
+        }
+        setExchangeRate(getCurrencyInfo(nextCode).approxInrRate);
+    };
+
+    const convertExistingItemsFromInr = () => {
+        if (currency === "INR" || !(exchangeRate > 0)) return;
+        setItems(prev =>
+            prev.map(item => {
+                const nextRate = convertInrToCurrency(item.rate, exchangeRate, currency);
+                const d = item.discount || 0;
+                const discountedRate = roundCurrencyAmount(nextRate * (1 - d / 100), currency);
+                return {
+                    ...item,
+                    rate: nextRate,
+                    amount: roundCurrencyAmount(item.quantity * discountedRate, currency),
+                };
+            })
+        );
+    };
+
     useEffect(() => {
         if (initialData) {
             const sub = (initialItems || initialData.items).reduce((sum: number, item: any) => sum + item.amount, 0);
@@ -125,48 +186,57 @@ export default function QuotationBuilder({ leads, initialData, initialItems, ini
     }, [initialData, initialItems]);
 
     // Calculations
-    const subtotal = items.reduce((sum: number, item: LineItem) => sum + item.amount, 0) || 0;
+    const subtotal = roundCurrencyAmount(
+        items.reduce((sum: number, item: LineItem) => sum + item.amount, 0) || 0,
+        currency
+    );
     const safeTaxRate = taxRate || 0;
     const safeDiscount = discount || 0;
     const safePreviousBalance = previousBalance || 0;
     const safeReceivedAmount = receivedAmount || 0;
 
-    const taxAmount = (subtotal * safeTaxRate) / 100 || 0;
+    const taxAmount = roundCurrencyAmount((subtotal * safeTaxRate) / 100 || 0, currency);
 
     const discountAmount = discountType === 'PERCENTAGE'
-        ? (subtotal * safeDiscount) / 100
+        ? roundCurrencyAmount((subtotal * safeDiscount) / 100, currency)
         : safeDiscount;
 
     const baseTotal = subtotal + taxAmount - discountAmount + safePreviousBalance;
-    const total = Math.round(baseTotal) || 0;
+    const total = roundCurrencyAmount(baseTotal, currency) || 0;
     const roundOff = total - baseTotal;
     
-    const itemDiscountTotal = items.reduce((sum, item) => {
-        if (item.discount && item.discount > 0) {
-            const discountedRate = Math.round(item.rate * (1 - item.discount / 100));
-            return sum + ((item.rate - discountedRate) * item.quantity);
-        }
-        return sum;
-    }, 0);
+    const itemDiscountTotal = roundCurrencyAmount(
+        items.reduce((sum, item) => {
+            if (item.discount && item.discount > 0) {
+                const discountedRate = roundCurrencyAmount(item.rate * (1 - item.discount / 100), currency);
+                return sum + ((item.rate - discountedRate) * item.quantity);
+            }
+            return sum;
+        }, 0),
+        currency
+    );
 
     const handleItemChange = (id: string, field: keyof LineItem, value: any) => {
         setItems(prev => prev.map(item => {
             if (item.id === id) {
-                let updated = { ...item, [field]: value };
+                const updated = { ...item, [field]: value };
 
                 // If description changes, check for product match to auto-fill rate
                 if (field === 'description') {
                     const matchedProduct = products.find(p => p.name.toLowerCase() === value.toLowerCase());
                     if (matchedProduct) {
-                        updated.rate = matchedProduct.rate;
+                        updated.rate =
+                            currency !== "INR" && autoConvertCatalog && exchangeRate > 0
+                                ? convertInrToCurrency(matchedProduct.rate, exchangeRate, currency)
+                                : matchedProduct.rate;
                     }
                 }
 
                 // Auto-calc amount
                 if (field === 'quantity' || field === 'rate' || field === 'discount' || (field === 'description' && updated.rate !== item.rate)) {
                     const d = updated.discount || 0;
-                    const discountedRate = Math.round(updated.rate * (1 - d / 100));
-                    updated.amount = updated.quantity * discountedRate;
+                    const discountedRate = roundCurrencyAmount(updated.rate * (1 - d / 100), currency);
+                    updated.amount = roundCurrencyAmount(updated.quantity * discountedRate, currency);
                 }
                 return updated;
             }
@@ -235,7 +305,9 @@ export default function QuotationBuilder({ leads, initialData, initialItems, ini
                 receivedAmount: safeReceivedAmount || 0,
                 status: initialData?.status || 'DRAFT',
                 description,
-                services
+                services,
+                region,
+                currency,
             };
 
             let result;
@@ -277,6 +349,100 @@ export default function QuotationBuilder({ leads, initialData, initialItems, ini
                                     onChange={(e) => setQuotationNumber(e.target.value)}
                                 />
                                 <p className="text-xs text-zinc-500">Leave empty to auto-generate a new number.</p>
+                            </div>
+
+                            {/* Region (India / Worldwide) & Currency Selector */}
+                            <div className="rounded-lg border border-zinc-200 bg-zinc-50/60 p-4 space-y-3">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div className="space-y-1.5">
+                                        <span className="text-sm font-medium text-zinc-700 flex items-center gap-1.5">
+                                            <Globe className="h-4 w-4 text-zinc-500" />
+                                            Order Scope / Region
+                                        </span>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleRegionChange("INDIA")}
+                                                className={cn(
+                                                    "h-10 rounded-md border text-sm font-medium transition-colors",
+                                                    region === "INDIA"
+                                                        ? "bg-zinc-900 text-white border-zinc-900"
+                                                        : "bg-white text-zinc-700 border-zinc-300 hover:bg-zinc-50"
+                                                )}
+                                            >
+                                                India (Domestic)
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleRegionChange("WORLDWIDE")}
+                                                className={cn(
+                                                    "h-10 rounded-md border text-sm font-medium transition-colors",
+                                                    region === "WORLDWIDE"
+                                                        ? "bg-blue-600 text-white border-blue-600"
+                                                        : "bg-white text-zinc-700 border-zinc-300 hover:bg-zinc-50"
+                                                )}
+                                            >
+                                                Worldwide (Export)
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <label htmlFor="quotation-currency" className="text-sm font-medium text-zinc-700 block">
+                                            Currency
+                                        </label>
+                                        <select
+                                            id="quotation-currency"
+                                            value={currency}
+                                            onChange={(e) => handleCurrencyChange(e.target.value as CurrencyCode)}
+                                            className="flex h-10 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        >
+                                            {SUPPORTED_CURRENCIES.map((c) => (
+                                                <option key={c.code} value={c.code}>
+                                                    {c.code} ({c.symbol.trim()}) — {c.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                </div>
+
+                                {currency !== "INR" && (
+                                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-zinc-200 text-xs text-zinc-600">
+                                        <div className="flex flex-wrap items-center gap-3">
+                                            <label className="flex items-center gap-1.5 font-medium">
+                                                <span>1 {currency} = ₹</span>
+                                                <input
+                                                    type="number"
+                                                    step="0.1"
+                                                    min="0.01"
+                                                    value={exchangeRate}
+                                                    onChange={(e) => setExchangeRate(parseFloat(e.target.value) || 0)}
+                                                    className="w-20 rounded border border-zinc-300 bg-white px-2 py-1 text-xs font-semibold text-zinc-900"
+                                                />
+                                            </label>
+                                            <label className="flex items-center gap-1.5 cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={autoConvertCatalog}
+                                                    onChange={(e) => setAutoConvertCatalog(e.target.checked)}
+                                                    className="h-3.5 w-3.5 rounded border-zinc-300 text-blue-600"
+                                                />
+                                                <span>Auto-convert catalog ₹ rates on pick</span>
+                                            </label>
+                                        </div>
+                                        {items.some((i) => i.rate > 0) && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={convertExistingItemsFromInr}
+                                                className="h-7 text-xs"
+                                            >
+                                                Convert existing rates from ₹
+                                            </Button>
+                                        )}
+                                    </div>
+                                )}
                             </div>
 
                             <div className="relative group">
@@ -370,7 +536,7 @@ export default function QuotationBuilder({ leads, initialData, initialItems, ini
                                                         className="bg-transparent text-sm border-none focus:ring-0 p-0 text-zinc-700 w-full"
                                                     />
                                                     <div className="flex items-center space-x-1 min-w-[80px]">
-                                                        <span className="text-zinc-400 text-xs">₹</span>
+                                                        <span className="text-zinc-400 text-xs">{currencySymbol}</span>
                                                         <input
                                                             type="text"
                                                             placeholder="Price"
@@ -438,7 +604,11 @@ export default function QuotationBuilder({ leads, initialData, initialItems, ini
                                                                 <Database className="h-3 w-3 mr-2 text-zinc-400" />
                                                                 <span className="font-medium text-sm">{opt.name}</span>
                                                             </div>
-                                                            <span className="text-xs text-zinc-400">₹{opt.rate}</span>
+                                                            <span className="text-xs text-zinc-400">
+                                                                {currency !== "INR" && autoConvertCatalog && exchangeRate > 0
+                                                                    ? `${formatMoney(convertInrToCurrency(opt.rate, exchangeRate, currency), currency)} (₹${opt.rate})`
+                                                                    : `₹${opt.rate}`}
+                                                            </span>
                                                         </div>
                                                     )}
                                                     className="pr-10"
@@ -495,7 +665,7 @@ export default function QuotationBuilder({ leads, initialData, initialItems, ini
                                         <Input
                                             type="number"
                                             min="0"
-                                            value={item.rate > 0 ? Math.round(item.rate * (1 - (item.discount || 0) / 100)) : ''}
+                                            value={item.rate > 0 ? roundCurrencyAmount(item.rate * (1 - (item.discount || 0) / 100), currency) : ''}
                                             onChange={(e) => {
                                                 const val = parseFloat(e.target.value);
                                                 if (!isNaN(val)) {
@@ -509,7 +679,7 @@ export default function QuotationBuilder({ leads, initialData, initialItems, ini
                                     <div className="col-span-6 md:col-span-2">
                                         <label className="text-xs font-medium text-zinc-500 mb-1 block">Amount</label>
                                         <div className="h-10 flex items-center px-3 bg-zinc-50 rounded-md text-sm font-semibold">
-                                            ₹{item.amount.toFixed(0)}
+                                            {formatMoney(item.amount, currency)}
                                         </div>
                                     </div>
                                     <div className="col-span-12 md:col-span-11 mt-1">
@@ -534,24 +704,30 @@ export default function QuotationBuilder({ leads, initialData, initialItems, ini
                 {/* RIGHT: Summary */}
                 <div className="lg:col-span-1 space-y-6">
                     <Card>
-                        <CardHeader>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0">
                             <CardTitle>Summary</CardTitle>
+                            {(isWorldwide || currency !== "INR") && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
+                                    <Globe className="h-3 w-3" />
+                                    {isWorldwide ? "Worldwide" : "India"} · {currency}
+                                </span>
+                            )}
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="flex justify-between items-center text-sm">
                                 <span className="text-zinc-500">Subtotal</span>
-                                <span className="font-medium">₹{subtotal.toFixed(2)}</span>
+                                <span className="font-medium">{formatMoney(subtotal, currency, { minDecimals: currencyInfo.decimals, maxDecimals: 2 })}</span>
                             </div>
                             {itemDiscountTotal > 0 && (
                                 <div className="flex justify-between items-center text-xs text-green-600 italic">
                                     <span>Item Discounts Savings</span>
-                                    <span>- ₹{itemDiscountTotal.toFixed(2)}</span>
+                                    <span>- {formatMoney(itemDiscountTotal, currency, { minDecimals: currencyInfo.decimals, maxDecimals: 2 })}</span>
                                 </div>
                             )}
 
                             <div className="space-y-2">
                                 <div className="flex justify-between items-center text-sm">
-                                    <span className="text-zinc-500">Tax (%)</span>
+                                    <span className="text-zinc-500">{isWorldwide ? "Tax / VAT (%)" : "Tax (%)"}</span>
                                     <input
                                         type="number"
                                         className="w-16 text-right border rounded px-1 text-sm"
@@ -561,21 +737,21 @@ export default function QuotationBuilder({ leads, initialData, initialItems, ini
                                 </div>
                                 <div className="flex justify-between items-center text-sm">
                                     <span className="text-zinc-500">Tax Amount</span>
-                                    <span className="font-medium text-red-600">+ ₹{taxAmount.toFixed(2)}</span>
+                                    <span className="font-medium text-red-600">+ {formatMoney(taxAmount, currency, { minDecimals: currencyInfo.decimals, maxDecimals: 2 })}</span>
                                 </div>
                             </div>
 
                             <div className="space-y-2 pt-2 border-t border-zinc-100">
                                 <div className="space-y-1">
                                     <div className="flex justify-between items-center text-sm">
-                                        <span className="text-zinc-500">Discount ({discountType === 'PERCENTAGE' ? '%' : '₹'})</span>
+                                        <span className="text-zinc-500">Discount ({discountType === 'PERCENTAGE' ? '%' : currencySymbol})</span>
                                         <div className="flex items-center gap-2">
                                             <select
                                                 className="text-xs border rounded px-1 py-0.5"
                                                 value={discountType}
                                                 onChange={(e) => setDiscountType(e.target.value)}
                                             >
-                                                <option value="FIXED">₹</option>
+                                                <option value="FIXED">{currencySymbol}</option>
                                                 <option value="PERCENTAGE">%</option>
                                             </select>
                                             <input
@@ -589,7 +765,7 @@ export default function QuotationBuilder({ leads, initialData, initialItems, ini
                                     {discountType === 'PERCENTAGE' && (
                                         <div className="flex justify-between items-center text-xs text-zinc-400 italic">
                                             <span>Discount Amount</span>
-                                            <span>- ₹{discountAmount.toFixed(2)}</span>
+                                            <span>- {formatMoney(discountAmount, currency, { minDecimals: currencyInfo.decimals, maxDecimals: 2 })}</span>
                                         </div>
                                     )}
                                 </div>
@@ -606,7 +782,7 @@ export default function QuotationBuilder({ leads, initialData, initialItems, ini
                                 </div>
 
                                 <div className="flex justify-between items-center text-sm">
-                                    <span className="text-zinc-500">Prev. Balance (₹)</span>
+                                    <span className="text-zinc-500">Prev. Balance ({currencySymbol})</span>
                                     <input
                                         type="number"
                                         className="w-20 text-right border rounded px-1 text-sm"
@@ -616,7 +792,7 @@ export default function QuotationBuilder({ leads, initialData, initialItems, ini
                                 </div>
 
                                 <div className="flex justify-between items-center text-sm">
-                                    <span className="text-zinc-500">Received (₹)</span>
+                                    <span className="text-zinc-500">Received ({currencySymbol})</span>
                                     <input
                                         type="number"
                                         className="w-20 text-right border rounded px-1 text-sm"
@@ -637,11 +813,11 @@ export default function QuotationBuilder({ leads, initialData, initialItems, ini
 
                             <div className="pt-4 border-t border-zinc-200 flex justify-between items-center">
                                 <span className="text-lg font-bold text-zinc-900">Total</span>
-                                <span className="text-xl font-bold text-blue-600">₹{total.toFixed(0)}</span>
+                                <span className="text-xl font-bold text-blue-600">{formatMoney(total, currency)}</span>
                             </div>
                             <div className="flex justify-between items-center text-sm text-zinc-500">
                                 <span>Balance</span>
-                                <span>₹{(total - receivedAmount).toFixed(0)}</span>
+                                <span>{formatMoney(roundCurrencyAmount(total - receivedAmount, currency), currency)}</span>
                             </div>
                         </CardContent>
                         <CardFooter>

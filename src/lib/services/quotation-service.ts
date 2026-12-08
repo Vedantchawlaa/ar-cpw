@@ -1,6 +1,7 @@
 import { canAccessLead } from "./lead-service";
 import prisma from "@/lib/db";
 import { Actor, isAdmin } from "./types";
+import { normalizeCurrencyCode, normalizeQuotationRegion } from "@/lib/currency";
 
 export interface QuotationItemInput {
     description: string;
@@ -25,6 +26,8 @@ export interface CreateQuotationInput {
     description?: string;
     services?: any;
     deadline?: Date | string | null;
+    region?: string;
+    currency?: string;
 }
 
 export interface UpdateQuotationInput extends CreateQuotationInput {
@@ -100,6 +103,9 @@ export async function createQuotation(actor: Actor | null, data: CreateQuotation
         return { success: false, error: `Quotation number ${number} already exists.` };
     }
 
+    const region = normalizeQuotationRegion(data.region);
+    const currency = region === "WORLDWIDE" ? normalizeCurrencyCode(data.currency) : normalizeCurrencyCode(data.currency ?? "INR");
+
     const quotation = await prisma.$transaction(async (tx) => {
         return (tx as any).quotation.create({
             data: {
@@ -115,6 +121,8 @@ export async function createQuotation(actor: Actor | null, data: CreateQuotation
                 previousBalance: data.previousBalance || 0,
                 description: data.description,
                 services: data.services,
+                region,
+                currency,
                 deadline: (data.deadline && !isNaN(new Date(data.deadline).getTime())) ? new Date(data.deadline) : null,
                 items: {
                     create: mapItems(data.items),
@@ -158,6 +166,8 @@ export async function updateQuotation(actor: Actor, id: string, data: UpdateQuot
             status: data.status,
             description: data.description,
             services: data.services,
+            ...(data.region !== undefined ? { region: normalizeQuotationRegion(data.region) } : {}),
+            ...(data.currency !== undefined ? { currency: normalizeCurrencyCode(data.currency) } : {}),
             items: {
                 create: mapItems(data.items),
             },
@@ -289,6 +299,8 @@ export interface QuotationRowInput {
     receivedAmount?: number;
     previousBalance?: number;
     deadline?: Date | null;
+    region?: string;
+    currency?: string;
     date?: Date;
 }
 

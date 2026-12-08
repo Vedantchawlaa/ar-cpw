@@ -115,6 +115,8 @@ export async function getMyAccountOrders() {
                 receivedAmount: l.quotation.receivedAmount,
                 description: l.quotation.description,
                 services: l.quotation.services,
+                region: l.quotation.region,
+                currency: l.quotation.currency,
                 leadId: l.quotation.leadId,
                 userId: l.quotation.userId,
                 createdAt: l.quotation.createdAt.toISOString(),

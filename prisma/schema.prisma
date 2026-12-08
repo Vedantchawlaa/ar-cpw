@@ -75,6 +75,8 @@ model Quotation {
   previousBalance Float           @default(0)
   deadline        DateTime?
   orderProgress   Json?
+  region          String          @default("INDIA")
+  currency        String          @default("INR")
   lead            Lead             @relation(fields: [leadId], references: [id], onDelete: Cascade)
   items           QuotationItem[]
   linkedEstimates LinkedEstimate[]

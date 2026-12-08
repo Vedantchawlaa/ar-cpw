@@ -19,6 +19,7 @@ export function PublicHeader() {
     const navItems = [
         { href: "/#collections", label: "Collections" },
         { href: "/#lookbook", label: "Lookbook" },
+        { href: "/estimate", label: "Estimate" },
         { href: "/shop", label: "Shop" },
         { href: "/blog", label: "Journal" },
         { href: "/#craft", label: "Atelier" },
