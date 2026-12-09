@@ -442,5 +442,135 @@
   "Crown": {
     "layout": "flat-ocr",
     "rules": []
+  },
+  "Finland": {
+    "rules": [
+      {
+        "pages": [
+          1,
+          7,
+          13,
+          19,
+          25,
+          31,
+          37
+        ],
+        "set": {
+          "collection": "Finland Metallic Turkish",
+          "family": "Finland"
+        },
+        "_note": "Labelled 'DESIGN NO : 101 METALLIC TURKISH (A)': a different fabric from 'FINLAND 101'."
+      }
+    ]
+  },
+  "Jackpot": {
+    "_note": "The PDF has no labels: design and colour names are descriptive, chosen by eye.",
+    "rules": [
+      {
+        "serials": [
+          "01",
+          "06",
+          "13",
+          "16",
+          "22"
+        ],
+        "set": {
+          "collection": "Jackpot Texture",
+          "family": "Jackpot"
+        }
+      },
+      {
+        "serials": [
+          "02",
+          "08",
+          "15",
+          "18",
+          "23"
+        ],
+        "set": {
+          "collection": "Jackpot Leaf",
+          "family": "Jackpot"
+        }
+      },
+      {
+        "serials": [
+          "03",
+          "09",
+          "12",
+          "19",
+          "24"
+        ],
+        "set": {
+          "collection": "Jackpot Motif",
+          "family": "Jackpot"
+        }
+      },
+      {
+        "serials": [
+          "04",
+          "07",
+          "11",
+          "17",
+          "21"
+        ],
+        "set": {
+          "collection": "Jackpot Damask",
+          "family": "Jackpot"
+        }
+      },
+      {
+        "serials": [
+          "05",
+          "10",
+          "14",
+          "20",
+          "25"
+        ],
+        "set": {
+          "collection": "Jackpot Ogee",
+          "family": "Jackpot"
+        }
+      },
+      {
+        "pages": [
+          1
+        ],
+        "set": {
+          "shade": "Brown"
+        }
+      },
+      {
+        "pages": [
+          2
+        ],
+        "set": {
+          "shade": "Cream"
+        }
+      },
+      {
+        "pages": [
+          3
+        ],
+        "set": {
+          "shade": "Pink"
+        }
+      },
+      {
+        "pages": [
+          4
+        ],
+        "set": {
+          "shade": "Grey Blue"
+        }
+      },
+      {
+        "pages": [
+          5
+        ],
+        "set": {
+          "shade": "Aqua"
+        }
+      }
+    ]
   }
 }

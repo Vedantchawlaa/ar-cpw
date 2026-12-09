@@ -76,6 +76,11 @@ const COLLECTION_TYPES: Record<string, FabricType> = {
     spring: "Textured Weaves", // 120 gsm linen-look cotton blend (not Volume 12's Spring Foil)
     "g-20": "Textured Weaves",
     lexus: "Textured Weaves", // 328 gsm herringbone
+    finland: "Textured Weaves", // 270 gsm jacquards
+    sapphire: "Textured Weaves", // 260 gsm jacquards
+    twister: "Textured Weaves", // 265 gsm
+    jackpot: "Textured Weaves", // jacquard
+    focus: "Sheers", // 120 gsm plain voile
     punch: "Sheers", // 105 gsm striped voile
     // Volume 11 (48" jacquards)
     stannley: "Textured Weaves",

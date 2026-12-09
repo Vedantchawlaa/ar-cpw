@@ -80,7 +80,8 @@ def load_overrides() -> dict:
 def apply_overrides(volume: str, page_no: int, spec: dict) -> dict:
     """Applies fabric-catalogue-overrides.json rules for this catalogue page (before the id is built)."""
     for rule in load_overrides().get(volume, {}).get("rules", []):
-        if page_no in rule.get("pages", []):
+        # Rules match catalogue pages, or serials ("01") where one page holds several swatches.
+        if page_no in rule.get("pages", []) or spec.get("serial") in rule.get("serials", []):
             spec.update(rule.get("set", {}))
             for key in rule.get("drop", []):
                 spec[key] = ""
@@ -361,7 +362,7 @@ def nice_composition(s: str) -> str:
     s = nice_name(s)
     s = re.sub(r"(\d+)\s*%\s*", r"\1% ", s)
     s = re.sub(r"\bCott?\b\.?", "Cotton", s, flags=re.I)
-    s = re.sub(r"\bPoly\b\.?", "Polyester", s, flags=re.I)
+    s = re.sub(r"\bPoly\b\.?|\bPolyster\b", "Polyester", s, flags=re.I)
     return re.sub(r"\s*[,/]\s*", ", ", s).strip()
 
 
@@ -371,17 +372,17 @@ def parse_label(lines: list) -> dict:
     # OCR may split "LABEL : value" into separate lines ("LABEL | : | value"), so allow any run of
     # pipes and colons between a label and its value.
     sep = r"(?:\s*[|:]\s*)*"
-    width = get(rf"WIDTH{sep}([^|]+?)(?:\s*/\s*WEIGHT.*)?(?=\||$)")
+    width = get(rf"WIDTH{sep}([^|]+?)(?:\s*/\s*(?:WEIGHT|GSM).*)?(?=\||$)")
     width = re.sub(r"\s+", "", width).replace("|", "1").replace("/", " / ").replace("CMS", " cm")
     width = re.sub(r"(\d)[\"'”″*°]+", r'\1"', width)  # OCR misreads inch marks: 48"', 54*, 54° -> 48", 54"
-    weight = get(rf"WEIGHT{sep}(\d+)\s*GSM")
+    weight = get(rf"WEIGHT{sep}(\d+)\s*GSM") or get(rf"\bGSM{sep}(\d+)")  # "Width : 54" / Gsm : 265"
     series = nice_name(lines[0]) if lines else ""
     if re.match(r"(DN|DESIGN)\b", lines[0] if lines else "", re.I):
         # Some labels start with the fields and print the series on the right ("CROWN"):
         # take the first line that is just a capitalised name.
         series = next((nice_name(l) for l in lines
                        if re.fullmatch(r"[A-Z][A-Z0-9 \-]{2,}", l.strip()) and not re.search(r"SERIAL|WWW|DN NO", l)), "")
-    named = get(rf"COLLECTION{sep}([^|]+?)(?=\||$)")
+    named = get(rf"COLLECTION{sep}([^|]+?)(?=\s*(?:WEIGHT|COMP|WIDTH|SHADE|DESIGN)\b|\||$)")
     if named:  # "COLLECTION : LEXUS | DESIGN NO : 101" names the series outright
         series = nice_name(named)
     # OCR reads "VOL-I" as "Vol-I" on one page and "Vol-1" on the next: write volumes as "Vol 1".
@@ -390,6 +391,8 @@ def parse_label(lines: list) -> dict:
                     lambda m: f"Vol {romans.get(m.group(1).upper(), m.group(1))}", series, flags=re.I)
     # "DN.NO. : 101 / SHADE NO : 01" — the design number ends where the shade starts.
     collection = nice_name(get(rf"(?:DN\.?\s*NO\.?|DESIGN(?:\s*NO\.?)?){sep}([^|]+?)(?:\s*/\s*(?:SHADE|WIDTH).*)?(?=\||$)"))
+    # OCR reads 1 and 0 inside a design number as letters: "FINLAND 10I" -> "Finland 101"
+    collection = re.sub(r"\b\d+[\dIlO]*\b", lambda m: m.group(0).translate(str.maketrans("IlO", "110")), collection)
     family = ""
     lead = re.match(r"(\d{2,4})\b", collection)
     if lead:  # "101 Width : 54"" when OCR drops the "/" — keep just the design number
@@ -397,10 +400,13 @@ def parse_label(lines: list) -> dict:
     if re.fullmatch(r"\d+", collection) and series:
         # A bare design number names nothing on its own: show it as "<Series> 101", grouped by series.
         collection, family = f"{series} {collection}", series
+    elif series and re.fullmatch(rf"{re.escape(series)} \d+", collection, re.I):
+        family = series  # "DESIGN NO : FINLAND 101" already carries the series
     serial = get(rf"SERIAL\s*NO\.?{sep}(\d+)(?=\s*(?:\||$))")
     if not serial:
         # The serial sits in its own box: OCR often reads "SERIAL NO" first and the number a few lines on.
-        after = t.split("SERIAL NO", 1)[1] if "SERIAL NO" in t.upper() else ""
+        parts = re.split(r"SERIAL\s*NO\.?", t, maxsplit=1, flags=re.I)
+        after = parts[1] if len(parts) > 1 else ""
         serial = next((p.strip() for p in after.split("|") if re.fullmatch(r"\s*\d{1,3}\s*", p)), "")
     return {
         "collection": collection,
@@ -409,7 +415,7 @@ def parse_label(lines: list) -> dict:
         "shade": get(rf"SHADE\s*NO[^0-9|]*{sep}(\d+)"),
         "width": width,
         "weight": f"{weight} gsm" if weight else "",
-        "composition": nice_composition(get(rf"COMP(?:OS?I?TION)?{sep}([^|]+?)(?=\s*WEIGHT|\s*END\s*USE|\||$)")),
+        "composition": nice_composition(get(rf"COMP(?:OS?I?TION)?{sep}([^|]+?)(?=\s*(?:WEIGHT|SHADE|WIDTH|DESIGN)|\s*END\s*USE|\||$)")),
         "series": series,
     }
 
@@ -564,10 +570,15 @@ def extract_circles(volume: str, doc: fitz.Document) -> list:
             )
             n += 1
             serial = f"{n:02d}"
-            fid = f"{vslug}-{slugify(collection)}-{serial}"
+            spec = apply_overrides(volume, i + 1, {"serial": serial, "collection": collection, "shade": "",
+                                                   "composition": "", "width": "", "weight": "", "family": ""})
+            fid = f"{vslug}-{slugify(spec['collection'])}-{serial}"
             entries.append({
                 "id": fid, "volume": volume, "page": i + 1, "serial": serial,
-                "collection": collection, "shade": "", "composition": "", "width": "",
+                "collection": spec["collection"], "shade": spec["shade"],
+                **({"family": spec["family"]} if spec.get("family") else {}),
+                "composition": spec["composition"], "width": spec["width"],
+                **({"weight": spec["weight"]} if spec.get("weight") else {}),
                 **save_swatch(raw_image(doc, xref).crop(box), fid),
             })
     if room_url:
