@@ -4,20 +4,25 @@ import { z } from "zod";
 import db from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
+import { hasPermission } from "@/lib/rbac";
+import { getUserAccessContext, writeAuditLog } from "@/lib/services/rbac-service";
 
-async function isAdminUser() {
+async function canAccessFinance(action: "view" | "create" | "edit" | "delete" = "view") {
     const session = await auth();
-    if (!session?.user) return false;
-    if ((session.user as any).role === 'admin') return true;
-    if (session.user.email) {
-        const dbUser = await db.user.findUnique({
-            where: { email: session.user.email },
-            select: { role: true }
-        });
-        return dbUser?.role === 'admin';
-    }
-    return false;
+    if (!session?.user?.id) return false;
+    const role = (session.user as { role?: string }).role;
+    if (role === "admin") return true;
+    const access = await getUserAccessContext(session.user.id);
+    if (!access) return false;
+    return (
+        access.isSuperAdmin ||
+        hasPermission(access, `invoices.${action}`) ||
+        hasPermission(access, `expenses.${action}`) ||
+        hasPermission(access, `payments.${action}`)
+    );
 }
+
+const isAdminUser = () => canAccessFinance("view");
 
 const TransactionSchema = z.object({
     type: z.enum(["INCOME", "EXPENSE"]),
@@ -30,8 +35,8 @@ const TransactionSchema = z.object({
 
 export async function addTransaction(prevState: string | undefined, formData: FormData) {
     const session = await auth();
-    if (!await isAdminUser()) {
-        return "Unauthorized: Admin access required.";
+    if (!await canAccessFinance("create")) {
+        return "Unauthorized: Permission required to record transactions.";
     }
 
     const validatedFields = TransactionSchema.safeParse({
@@ -51,7 +56,7 @@ export async function addTransaction(prevState: string | undefined, formData: Fo
     const { type, amount, category, description, date, emailId } = validatedFields.data;
 
     try {
-        await db.transaction.create({
+        const tx = await db.transaction.create({
             data: {
                 type,
                 amount,
@@ -61,6 +66,15 @@ export async function addTransaction(prevState: string | undefined, formData: Fo
                 userId: session?.user?.id,
                 emailId,
             },
+        });
+
+        await writeAuditLog({
+            userId: session?.user?.id ?? null,
+            actorEmail: session?.user?.email ?? null,
+            action: "TRANSACTION_CREATED",
+            module: type === "EXPENSE" ? "expenses" : "invoices",
+            recordId: tx.id,
+            newValue: { type, amount, category },
         });
 
         revalidatePath("/transactions");

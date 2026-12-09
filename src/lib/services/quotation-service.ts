@@ -2,6 +2,15 @@ import { canAccessLead } from "./lead-service";
 import prisma from "@/lib/db";
 import { Actor, isAdmin } from "./types";
 import { normalizeCurrencyCode, normalizeQuotationRegion } from "@/lib/currency";
+import {
+    canAccessScopedRecord,
+    evaluateApprovalRequirement,
+    getPermissionScope,
+    hasPermission,
+    redactSensitiveFields,
+    type PermissionScope,
+} from "@/lib/rbac";
+import { getUserAccessContext, hasActiveAdminManager, writeAuditLog } from "./rbac-service";
 
 export interface QuotationItemInput {
     description: string;
@@ -37,13 +46,22 @@ export interface UpdateQuotationInput extends CreateQuotationInput {
 
 const leadSummary = { select: { name: true, city: true, phone: true } };
 
-const ownedBy = (actor: Actor) => (isAdmin(actor) ? {} : { userId: actor.id });
+function scopedUserWhere(scope: PermissionScope, actorId: string, teamMemberIds: string[]) {
+    if (scope === "ALL") return {};
+    if (scope === "NONE") return { id: "__none__" };
+    if (scope === "TEAM") return { userId: { in: [actorId, ...teamMemberIds] } };
+    return { userId: actorId };
+}
 
 /** True when a non-admin actor is touching a quotation owned by someone else. */
-async function isForeignQuotation(actor: Actor, id: string) {
-    if (isAdmin(actor)) return false;
+async function isForeignQuotation(actor: Actor, id: string, permissionKey = "quotes.edit") {
+    const ctx = actor.id ? await getUserAccessContext(actor.id) : null;
+    const scope: PermissionScope = ctx ? getPermissionScope(ctx, permissionKey) : (isAdmin(actor) ? "ALL" : "OWN");
+    if (scope === "NONE") return true;
+    if (scope === "ALL") return false;
     const existing = await (prisma as any).quotation.findUnique({ where: { id } });
-    return !!existing && existing.userId !== actor.id;
+    if (!existing) return false;
+    return !canAccessScopedRecord(scope, actor.id, [existing.userId], ctx?.teamMemberIds ?? []);
 }
 
 export async function nextQuotationNumber() {
@@ -61,17 +79,26 @@ const mapItems = (items: QuotationItemInput[]) => items.map(item => ({
 }));
 
 export async function listQuotations(actor: Actor) {
-    return (prisma as any).quotation.findMany({
-        where: ownedBy(actor) as any,
+    const ctx = actor.id ? await getUserAccessContext(actor.id) : null;
+    const scope: PermissionScope = ctx ? getPermissionScope(ctx, "quotes.view") : (isAdmin(actor) ? "ALL" : "OWN");
+    if (scope === "NONE") return [];
+
+    const rows = await (prisma as any).quotation.findMany({
+        where: scopedUserWhere(scope, actor.id, ctx?.teamMemberIds ?? []) as any,
         include: { lead: leadSummary, items: true },
         orderBy: { createdAt: 'desc' },
     });
+    return ctx ? redactSensitiveFields(rows, ctx) : rows;
 }
 
 export async function listActiveOrders(actor: Actor) {
-    return (prisma as any).quotation.findMany({
+    const ctx = actor.id ? await getUserAccessContext(actor.id) : null;
+    const scope: PermissionScope = ctx ? getPermissionScope(ctx, "orders.view") : (isAdmin(actor) ? "ALL" : "OWN");
+    if (scope === "NONE") return [];
+
+    const rows = await (prisma as any).quotation.findMany({
         where: {
-            ...ownedBy(actor),
+            ...scopedUserWhere(scope, actor.id, ctx?.teamMemberIds ?? []),
             status: {
                 not: 'DRAFT'
             }
@@ -79,9 +106,29 @@ export async function listActiveOrders(actor: Actor) {
         include: { lead: leadSummary, items: true },
         orderBy: { createdAt: 'desc' },
     });
+    return ctx ? redactSensitiveFields(rows, ctx) : rows;
 }
 
-export async function updateOrderStatus(id: string, status: string, deadline?: Date | string | null) {
+export async function updateOrderStatus(id: string, status: string, deadline?: Date | string | null, actor?: Actor) {
+    const existing = await (prisma as any).quotation.findUnique({ where: { id }, select: { id: true, status: true, number: true } });
+    const ctx = actor?.id ? await getUserAccessContext(actor.id) : null;
+    if (ctx) {
+        const upper = status.toUpperCase();
+        if (upper === "CANCELLED" && !hasPermission(ctx, "orders.cancel")) {
+            throw new Error("Only Super Admin (SA) or Admin (AD) can cancel orders.");
+        }
+        if (
+            (existing?.status === "CLOSED" || existing?.status === "CANCELLED") &&
+            upper !== existing?.status &&
+            !hasPermission(ctx, "orders.reopen")
+        ) {
+            throw new Error("Only Super Admin (SA) can reopen a closed or cancelled order.");
+        }
+        if (!hasPermission(ctx, "orders.edit")) {
+            throw new Error("Missing permission to update order status.");
+        }
+    }
+
     await (prisma as any).quotation.update({
         where: { id },
         data: {
@@ -89,10 +136,26 @@ export async function updateOrderStatus(id: string, status: string, deadline?: D
             ...(deadline !== undefined ? { deadline: deadline ? new Date(deadline) : null } : {})
         }
     });
+
+    if (ctx) {
+        await writeAuditLog({
+            userId: ctx.userId,
+            actorEmail: ctx.email,
+            action: "ORDER_STATUS_UPDATED",
+            module: "orders",
+            recordId: id,
+            oldValue: { status: existing?.status },
+            newValue: { status },
+        });
+    }
 }
 
 export async function createQuotation(actor: Actor | null, data: CreateQuotationInput) {
     if (!actor?.id) return { success: false, error: "Unauthorized" };
+    const ctx = await getUserAccessContext(actor.id);
+    if (ctx && !hasPermission(ctx, "quotes.create")) {
+        return { success: false, error: "Forbidden: missing permission to create quotations." };
+    }
 
     // Generate a simple number if not provided
     const number = data.number || await nextQuotationNumber();
@@ -132,7 +195,60 @@ export async function createQuotation(actor: Actor | null, data: CreateQuotation
         });
     });
 
-    return { success: true, data: quotation as any };
+    // Check configurable discount approval rule (> 5% for SE, > 15% for SM -> SA)
+    if (ctx && data.subtotal > 0 && (data.discount ?? 0) > 0) {
+        const discountPct =
+            data.discountType === "PERCENTAGE" || data.discountType === "PERCENT"
+                ? Number(data.discount)
+                : (Number(data.discount) / Number(data.subtotal)) * 100;
+        const rule = await prisma.approvalRule.findUnique({ where: { action: "discount_quote" } });
+        if (rule) {
+            const evalRes = evaluateApprovalRequirement({
+                rule: {
+                    action: rule.action,
+                    label: rule.label,
+                    description: rule.description ?? "",
+                    unit: rule.unit as "PERCENT" | "INR" | "BOOLEAN",
+                    noApprovalRoleCode: rule.noApprovalRoleCode,
+                    noApprovalLimit: rule.noApprovalLimit,
+                    nextLevelRoleCode: rule.nextLevelRoleCode,
+                    nextLevelLimit: rule.nextLevelLimit,
+                    finalApproverCode: rule.finalApproverCode,
+                },
+                requesterRoles: ctx.roleCodes,
+                value: Math.round(discountPct * 10) / 10,
+                hasActiveAdminManager: await hasActiveAdminManager(),
+            });
+            if (evalRes.needsApproval && evalRes.approverRoleCode) {
+                await prisma.approvalRequest.create({
+                    data: {
+                        action: "discount_quote",
+                        module: "quotes",
+                        recordId: quotation.id,
+                        recordLabel: `${quotation.number} (${discountPct.toFixed(1)}% discount)`,
+                        requestedValue: Math.round(discountPct * 10) / 10,
+                        requesterId: ctx.userId,
+                        requiredRoleCode: evalRes.approverRoleCode,
+                        status: "PENDING",
+                        reason: evalRes.reason,
+                    },
+                }).catch(() => undefined);
+            }
+        }
+    }
+
+    if (ctx) {
+        await writeAuditLog({
+            userId: ctx.userId,
+            actorEmail: ctx.email,
+            action: "QUOTATION_CREATED",
+            module: "quotes",
+            recordId: quotation.id,
+            newValue: { number: quotation.number, total: quotation.total, discount: quotation.discount },
+        });
+    }
+
+    return { success: true, data: (ctx ? redactSensitiveFields(quotation, ctx) : quotation) as any };
 }
 
 export async function updateQuotation(actor: Actor, id: string, data: UpdateQuotationInput) {
@@ -195,7 +311,7 @@ export async function updateQuotation(actor: Actor, id: string, data: UpdateQuot
 }
 
 export async function deleteQuotation(actor: Actor, id: string) {
-    if (await isForeignQuotation(actor, id)) {
+    if (await isForeignQuotation(actor, id, "quotes.delete")) {
         return { success: false, error: "Unauthorized access" };
     }
 
@@ -210,11 +326,13 @@ export async function getQuotation(actor: Actor, id: string) {
     });
     if (!quotation) return { success: false, error: "Quotation not found" };
 
-    if (!isAdmin(actor) && quotation.userId !== actor.id) {
+    const ctx = actor.id ? await getUserAccessContext(actor.id) : null;
+    const scope: PermissionScope = ctx ? getPermissionScope(ctx, "quotes.view") : (isAdmin(actor) ? "ALL" : "OWN");
+    if (!canAccessScopedRecord(scope, actor.id, [quotation.userId], ctx?.teamMemberIds ?? [])) {
         return { success: false, error: "Unauthorized access" };
     }
 
-    return { success: true, data: quotation };
+    return { success: true, data: ctx ? redactSensitiveFields(quotation, ctx) : quotation };
 }
 
 export async function markAsSale(actor: Actor, id: string) {

@@ -130,6 +130,7 @@ export async function PublicFooter({
                             </h3>
                             <ul className="space-y-2 text-xs">
                                 <li><Link href="/collections" className="hover:text-[#1A1816] transition-colors">Collections</Link></li>
+                                <li><Link href="/fabric-library" className="hover:text-[#1A1816] transition-colors">Fabric Library</Link></li>
                                 <li><Link href="/lookbook" className="hover:text-[#1A1816] transition-colors">Room Lookbook</Link></li>
                                 <li><Link href="/atelier" className="hover:text-[#1A1816] transition-colors">Atelier Craft</Link></li>
                                 <li><Link href="/shop" className="hover:text-[#1A1816] transition-colors">Boutique Shop</Link></li>

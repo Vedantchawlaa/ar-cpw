@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getUsers } from "@/lib/actions/auth-actions";
 import { UserRegistrationForm } from "@/components/admin/UserRegistrationForm";
 import { UserList } from "@/components/admin/UserList";
@@ -14,11 +15,18 @@ export default async function UsersPage() {
 
     return (
         <div className="flex flex-col gap-8 p-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-bold tracking-tight">Team Management</h1>
                     <p className="text-muted-foreground">Add new team members and manage access.</p>
                 </div>
+                <Link
+                    href="/settings/permissions"
+                    className="inline-flex h-10 items-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-700 transition-colors"
+                >
+                    <Shield className="h-4 w-4" />
+                    Open 12-Role Permissions Matrix
+                </Link>
             </div>
 
             <div className="grid gap-6 lg:grid-cols-2">

@@ -37,14 +37,15 @@ export async function updateOrderStatus(id: string, status: string, deadline?: D
         const session = await getStaffSession();
         if (!session?.user) return { success: false, error: "Unauthorized" };
 
-        await quotationService.updateOrderStatus(id, status, deadline);
+        await quotationService.updateOrderStatus(id, status, deadline, toActor(session.user));
 
         revalidatePath("/processing-orders");
         revalidatePath("/my-orders");
         return { success: true };
     } catch (error) {
         console.error("Failed to update order status:", error);
-        return { success: false, error: "Failed to update status" };
+        const msg = error instanceof Error ? error.message : "Failed to update status";
+        return { success: false, error: msg };
     }
 }
 

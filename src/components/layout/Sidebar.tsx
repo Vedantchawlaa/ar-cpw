@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 // @ts-ignore
-import { Bell, LayoutDashboard, LineChart, Package, Settings, Users, FileText, Zap, Smartphone, DollarSign, ShoppingBag, Store, Ruler, Clock, UserCog, NotebookPen, Briefcase, Globe } from "lucide-react";
+import { Bell, LayoutDashboard, LineChart, Package, Settings, Users, FileText, Zap, Smartphone, DollarSign, ShoppingBag, Store, Ruler, Clock, UserCog, NotebookPen, Briefcase, Globe, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { getReminderCount } from "@/lib/actions/reminder-actions";
@@ -119,6 +119,12 @@ export function Sidebar() {
             href: "/attendance",
             icon: Clock,
             label: "Staff Attendance",
+            adminOnly: true,
+        },
+        {
+            href: "/settings/permissions",
+            icon: ShieldCheck,
+            label: "Permissions & Roles",
             adminOnly: true,
         },
         {

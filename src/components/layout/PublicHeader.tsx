@@ -25,6 +25,7 @@ export function PublicHeader({
 
     const navItems = [
         { href: "/collections", label: "Collections" },
+        { href: "/fabric-library", label: "Fabrics" },
         { href: "/lookbook", label: "Lookbook" },
         { href: "/estimate", label: "Estimate" },
         { href: "/shop", label: "Shop" },
