@@ -4,6 +4,8 @@ import catalogue from "@/data/fabric-catalogue.json";
 export interface CatalogueFabric {
     id: string;
     volume: string;
+    /** The supplier catalogue (PDF) this swatch came from, e.g. "Crown". */
+    catalogue?: string;
     page: number;
     serial: string;
     collection: string;
@@ -46,7 +48,7 @@ export const FABRIC_TYPES = ["Sheers", "Textured Weaves", "Blackout", "More Fabr
 export type FabricType = (typeof FABRIC_TYPES)[number];
 
 const TYPE_BLURBS: Record<FabricType, string> = {
-    Sheers: "Light, airy voiles and sheers, plain or embroidered with leaves, trees and motifs.",
+    Sheers: "Light, airy voiles and sheers, plain, foiled or embroidered with leaves, trees and motifs.",
     "Textured Weaves": "Herringbone, crinkle and foil finishes with depth you can feel.",
     Blackout: "Room-darkening fabrics, plain and embossed, for bedrooms and media rooms.",
     "More Fabrics": "Other fabrics from our catalogues.",
@@ -58,7 +60,7 @@ const COLLECTION_TYPES: Record<string, FabricType> = {
     alpha: "Sheers",
     sparkle: "Sheers",
     dubai: "Textured Weaves",
-    "spring-foil": "Textured Weaves",
+    "spring-foil": "Sheers", // a sheer foil
     "midnight-guard": "Blackout",
     husk: "Textured Weaves",
     // Empire (54" shiny jacquards, one collection per design number)
@@ -70,6 +72,10 @@ const COLLECTION_TYPES: Record<string, FabricType> = {
     "turkish-metallic": "Textured Weaves",
     "audi-vol-1": "Textured Weaves",
     "audi-vol-2": "Textured Weaves",
+    crown: "Textured Weaves",
+    spring: "Textured Weaves", // 120 gsm linen-look cotton blend (not Volume 12's Spring Foil)
+    "g-20": "Textured Weaves",
+    lexus: "Textured Weaves", // 328 gsm herringbone
     punch: "Sheers", // 105 gsm striped voile
     // Volume 11 (48" jacquards)
     stannley: "Textured Weaves",
@@ -94,6 +100,8 @@ const COLLECTION_TYPES: Record<string, FabricType> = {
  * "Midnight Guard Sheer Voile" is a sheer even though its family is a blackout), then its family's entry.
  */
 export function fabricTypeFor(collection: string, family?: string): FabricType {
+    // "Spring Foil (Washington)": a name several catalogues share carries its catalogue; type by the name.
+    collection = collection.replace(/\s*\([^)]*\)$/, "");
     const slug = slugifyCollection(collection);
     if (COLLECTION_TYPES[slug]) return COLLECTION_TYPES[slug];
     if (/\bemb\b|embroider|sheer|voile/i.test(collection)) return "Sheers";
@@ -101,6 +109,15 @@ export function fabricTypeFor(collection: string, family?: string): FabricType {
     if (/foil|jacquard|weave|texture/i.test(collection)) return "Textured Weaves";
     if (family && family !== collection) return fabricTypeFor(family);
     return "More Fabrics";
+}
+
+// Embroidered sheers (by family) list after the plain ones. Names with "Emb" are caught by keyword.
+const EMBROIDERED_FAMILIES = new Set(["vicinia", "aspire", "alpha", "sparkle"]);
+
+/** True for embroidered fabrics, which list after plain ones within a type. */
+export function isEmbroidered(collection: string, family?: string): boolean {
+    if (/\bemb\b|embroider/i.test(collection)) return true;
+    return EMBROIDERED_FAMILIES.has(slugifyCollection(family ?? collection));
 }
 
 export const CATALOGUE_FABRICS = catalogue as CatalogueFabric[];
@@ -127,13 +144,18 @@ export function groupFabricsByCollection(fabrics: CatalogueFabric[]): FabricColl
     }
     const groups = [...map.values()];
     for (const g of groups) g.fabrics.sort((a, b) => a.page - b.page);
-    // Largest families first; a split family's designs stay together, in catalogue order.
+    // Plain fabrics before embroidered ones; then largest families first; a split family's designs stay together: numbered designs ("Crown 101")
+    // in number order, named ones ("Glimmer Foil Mist") in catalogue order.
     const familySize = new Map<string, number>();
     for (const g of groups) familySize.set(g.family, (familySize.get(g.family) ?? 0) + g.fabrics.length);
+    const designNo = (name: string) => Number(/\s(\d+)$/.exec(name)?.[1] ?? NaN);
+    const emb = (g: FabricCollectionGroup) => (isEmbroidered(g.name, g.family) ? 1 : 0);
     return groups.sort(
         (a, b) =>
+            emb(a) - emb(b) ||
             familySize.get(b.family)! - familySize.get(a.family)! ||
             a.family.localeCompare(b.family) ||
+            (designNo(a.name) - designNo(b.name) || 0) ||
             a.fabrics[0].page - b.fabrics[0].page,
     );
 }

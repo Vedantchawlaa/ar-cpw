@@ -23,7 +23,7 @@ const PREVIEW_COUNT = 8; // swatches in a closed collection's preview strip
 
 function matches(f: CatalogueFabric, q: string): boolean {
     if (!q) return true;
-    const hay = `${f.collection} ${f.shade} ${f.serial} ${f.volume}`.toLowerCase();
+    const hay = `${f.collection} ${f.shade} ${f.serial} ${f.catalogue ?? f.volume}`.toLowerCase();
     return q
         .toLowerCase()
         .split(/\s+/)
@@ -555,7 +555,7 @@ function FabricViewer({
 
     const enquiry = buildWhatsAppHref(
         whatsappNumber,
-        `Hi, I'm interested in this fabric from your Fabric Library:\n${fabric.collection}, ${fabricLabel(fabric)} (${fabric.volume}).\nPlease share the price and availability.`,
+        `Hi, I'm interested in this fabric from your Fabric Library:\n${fabric.collection}, ${fabricLabel(fabric)} (${fabric.catalogue ?? fabric.volume}).\nPlease share the price and availability.`,
     );
 
     return (
@@ -634,7 +634,7 @@ function FabricViewer({
                         <Spec term="Width" value={fabric.width} />
                         {fabric.weight && <Spec term="Weight" value={fabric.weight} />}
                         <Spec term="Serial no." value={fabric.serial} />
-                        <Spec term="Catalogue" value={fabric.volume} />
+                        <Spec term="Catalogue" value={fabric.catalogue ?? fabric.volume} />
                     </dl>
 
                     {pairs.length > 0 && (

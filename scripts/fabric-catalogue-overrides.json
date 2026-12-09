@@ -438,5 +438,9 @@
         "why": "Aspire mixes designs; serials 41-45 are the leaf design."
       }
     ]
+  },
+  "Crown": {
+    "layout": "flat-ocr",
+    "rules": []
   }
 }

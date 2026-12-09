@@ -175,9 +175,10 @@ def detect_layout(doc: fitz.Document) -> str:
         return "spec-text"
     if any(re.search(r"\bDESIGN NO\b", p.get_text()) for p in sample):
         return "design-text"
-    for p in doc:
-        if len(circle_rects(p)) >= 3:
-            return "circles"
+    # A circle-collage catalogue has circles on most pages; one odd page (Crown, Washington) is not enough.
+    circle_pages = sum(1 for p in doc if len(circle_rects(p)) >= 3)
+    if circle_pages >= max(2, doc.page_count // 4):
+        return "circles"
     return "flat-ocr"
 
 
@@ -355,6 +356,15 @@ def ocr(images: list) -> dict:
     return result
 
 
+def nice_composition(s: str) -> str:
+    """'35%Cott, 65%Polyester' -> '35% Cotton, 65% Polyester'."""
+    s = nice_name(s)
+    s = re.sub(r"(\d+)\s*%\s*", r"\1% ", s)
+    s = re.sub(r"\bCott?\b\.?", "Cotton", s, flags=re.I)
+    s = re.sub(r"\bPoly\b\.?", "Polyester", s, flags=re.I)
+    return re.sub(r"\s*[,/]\s*", ", ", s).strip()
+
+
 def parse_label(lines: list) -> dict:
     t = " | ".join(lines)
     get = lambda pat: (re.search(pat, t, re.I) or [None, ""])[1].strip()
@@ -363,16 +373,27 @@ def parse_label(lines: list) -> dict:
     sep = r"(?:\s*[|:]\s*)*"
     width = get(rf"WIDTH{sep}([^|]+?)(?:\s*/\s*WEIGHT.*)?(?=\||$)")
     width = re.sub(r"\s+", "", width).replace("|", "1").replace("/", " / ").replace("CMS", " cm")
-    width = re.sub(r"(\d)[\"'”″]+", r'\1"', width)  # OCR doubles inch marks: 48"' -> 48"
+    width = re.sub(r"(\d)[\"'”″*°]+", r'\1"', width)  # OCR misreads inch marks: 48"', 54*, 54° -> 48", 54"
     weight = get(rf"WEIGHT{sep}(\d+)\s*GSM")
     series = nice_name(lines[0]) if lines else ""
+    if re.match(r"(DN|DESIGN)\b", lines[0] if lines else "", re.I):
+        # Some labels start with the fields and print the series on the right ("CROWN"):
+        # take the first line that is just a capitalised name.
+        series = next((nice_name(l) for l in lines
+                       if re.fullmatch(r"[A-Z][A-Z0-9 \-]{2,}", l.strip()) and not re.search(r"SERIAL|WWW|DN NO", l)), "")
+    named = get(rf"COLLECTION{sep}([^|]+?)(?=\||$)")
+    if named:  # "COLLECTION : LEXUS | DESIGN NO : 101" names the series outright
+        series = nice_name(named)
     # OCR reads "VOL-I" as "Vol-I" on one page and "Vol-1" on the next: write volumes as "Vol 1".
     romans = {"I": "1", "II": "2", "III": "3", "IV": "4", "V": "5"}
     series = re.sub(r"\bVol[-. ]*(I{1,3}|IV|V|\d+)\b",
                     lambda m: f"Vol {romans.get(m.group(1).upper(), m.group(1))}", series, flags=re.I)
     # "DN.NO. : 101 / SHADE NO : 01" — the design number ends where the shade starts.
-    collection = nice_name(get(rf"(?:DN\.?\s*NO\.?|DESIGN(?:\s*NO\.?)?){sep}([^|]+?)(?:\s*/\s*SHADE.*)?(?=\||$)"))
+    collection = nice_name(get(rf"(?:DN\.?\s*NO\.?|DESIGN(?:\s*NO\.?)?){sep}([^|]+?)(?:\s*/\s*(?:SHADE|WIDTH).*)?(?=\||$)"))
     family = ""
+    lead = re.match(r"(\d{2,4})\b", collection)
+    if lead:  # "101 Width : 54"" when OCR drops the "/" — keep just the design number
+        collection = lead.group(1)
     if re.fullmatch(r"\d+", collection) and series:
         # A bare design number names nothing on its own: show it as "<Series> 101", grouped by series.
         collection, family = f"{series} {collection}", series
@@ -388,7 +409,7 @@ def parse_label(lines: list) -> dict:
         "shade": get(rf"SHADE\s*NO[^0-9|]*{sep}(\d+)"),
         "width": width,
         "weight": f"{weight} gsm" if weight else "",
-        "composition": nice_name(get(r"COMPOSITION\s*:?\s*([^|]+?)(?=\s*END\s*USE|\||$)")),
+        "composition": nice_composition(get(rf"COMP(?:OS?I?TION)?{sep}([^|]+?)(?=\s*WEIGHT|\s*END\s*USE|\||$)")),
         "series": series,
     }
 
@@ -468,14 +489,16 @@ def extract_flat_ocr(volume: str, doc: fitz.Document) -> list:
     for e in entries:
         if e.get("family") and len(by_family[e["family"]]) == 1:
             e["collection"] = e.pop("family")
-    # OCR sometimes misses the weight on a page: one collection shares one weight, so fill it in.
-    for coll in {e["collection"] for e in entries}:
-        weights = [e["weight"] for e in entries if e["collection"] == coll and e.get("weight")]
-        if weights:
-            common = max(set(weights), key=weights.count)
-            for e in entries:
-                if e["collection"] == coll and not e.get("weight"):
-                    e["weight"] = common
+    # OCR sometimes misses the weight or composition on a page, and some catalogues print a short
+    # label on a few pages: one collection shares one weight and composition, so fill them in.
+    for field in ("weight", "composition"):
+        for coll in {e["collection"] for e in entries}:
+            values = [e[field] for e in entries if e["collection"] == coll and e.get(field)]
+            if values:
+                common = max(set(values), key=values.count)
+                for e in entries:
+                    if e["collection"] == coll and not e.get(field):
+                        e[field] = common
     widths = [e["width"] for e in entries if re.search(r"\d+\s*cm", e["width"])]
     if widths:
         common = max(set(widths), key=widths.count)
@@ -559,7 +582,8 @@ def extract_circles(volume: str, doc: fitz.Document) -> list:
 def extract(volume: str, pdf_path: str) -> list:
     os.makedirs(IMG_DIR, exist_ok=True)
     doc = fitz.open(pdf_path)
-    layout = detect_layout(doc)
+    # The overrides file can name the layout when detection is fooled (e.g. pinked edges read as circles).
+    layout = load_overrides().get(volume, {}).get("layout") or detect_layout(doc)
     print(f"  layout: {layout}")
     return {
         "spec-text": extract_spec_text,
@@ -578,6 +602,25 @@ def link_pairs(volume: str, entries: list) -> None:
             e["pairs"] = [m["id"] for m in members if m is not e]
 
 
+def qualify_shared_names(manifest: list) -> None:
+    """Catalogues reuse names for different fabrics (Crown's and Washington's "Spring" give shade 03 to
+    different colours), so a name used by more than one catalogue gets the catalogue added:
+    "Spring (Crown)", "Spring (Washington)", listed together under the family "Spring"."""
+    strip = lambda name: re.sub(r" \([^)]*\)$", "", name)
+    sources = {}
+    for e in manifest:
+        sources.setdefault(strip(e["collection"]), set()).add(e.get("catalogue") or e["volume"])
+    for e in manifest:
+        base = strip(e["collection"])
+        if len(sources[base]) > 1:
+            e["collection"] = f"{base} ({e.get('catalogue') or e['volume']})"
+            e.setdefault("family", base)
+        else:
+            e["collection"] = base
+            if e.get("family") == base:
+                del e["family"]
+
+
 def main(args: list) -> None:
     if not args:
         print(__doc__)
@@ -592,12 +635,15 @@ def main(args: list) -> None:
             sys.exit(f"Expected 'Catalogue name=path.pdf', got {arg!r}")
         print(f"Extracting {volume} from {os.path.basename(path)}")
         new = extract(volume, path)
+        for e in new:
+            e["catalogue"] = volume
         link_pairs(volume, new)
         ids = {e["id"] for e in new}
         # replace earlier runs of this catalogue (matched by id prefix, since flat-ocr names its own series)
         prefix = slugify(volume) + "-"
         manifest = [e for e in manifest if not e["id"].startswith(prefix) and e["id"] not in ids] + new
         print(f"  {len(new)} fabrics")
+    qualify_shared_names(manifest)
     manifest.sort(key=lambda e: (e["volume"], e["collection"], e["page"]))
     os.makedirs(os.path.dirname(MANIFEST), exist_ok=True)
     with open(MANIFEST, "w") as f:
