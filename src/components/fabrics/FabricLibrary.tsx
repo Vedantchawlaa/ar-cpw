@@ -5,6 +5,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, MessageCircle, Search, X, ZoomI
 import { buildWhatsAppHref } from "@/lib/site-content";
 import {
     fabricLabel,
+    fabricTypeFor,
     groupCollectionsByType,
     type CatalogueFabric,
     type FabricCollectionGroup,
@@ -79,7 +80,20 @@ export function FabricLibrary({ groups, initialCollection, initialType, whatsapp
     // The viewer browses every matching fabric, including ones hidden in closed collections.
     const flat = useMemo(() => visibleCollections.flatMap((c) => c.fabrics), [visibleCollections]);
     const openIndex = openId ? flat.findIndex((f) => f.id === openId) : -1;
-    const openFabric = openIndex >= 0 ? flat[openIndex] : null;
+    // Paired fabrics can sit outside the current filters, so fall back to the full catalogue.
+    const allById = useMemo(() => new Map(groups.flatMap((g) => g.fabrics).map((f) => [f.id, f])), [groups]);
+    const openFabric = openIndex >= 0 ? flat[openIndex] : openId ? (allById.get(openId) ?? null) : null;
+    const openSiblings = openFabric
+        ? openIndex >= 0
+            ? flat.filter((f) => f.collection === openFabric.collection)
+            : (groups.find((g) => g.name === openFabric.collection)?.fabrics ?? [openFabric])
+        : [];
+    // Double-layer partners: only the other layer (sheer for a blackout, blackouts for a sheer).
+    const openPairs = openFabric
+        ? (openFabric.pairs ?? [])
+              .map((id) => allById.get(id))
+              .filter((f): f is CatalogueFabric => !!f && fabricTypeFor(f.collection, f.family) !== fabricTypeFor(openFabric.collection, openFabric.family))
+        : [];
 
     const syncUrl = (type: string, collection: string) => {
         const url = new URL(window.location.href);
@@ -289,12 +303,13 @@ export function FabricLibrary({ groups, initialCollection, initialType, whatsapp
             {openFabric && (
                 <FabricViewer
                     fabric={openFabric}
-                    siblings={flat.filter((f) => f.collection === openFabric.collection)}
+                    siblings={openSiblings}
+                    pairs={openPairs}
                     whatsappNumber={whatsappNumber}
                     onClose={() => setOpenId(null)}
                     onSelect={setOpenId}
                     onPrev={openIndex > 0 ? () => setOpenId(flat[openIndex - 1].id) : undefined}
-                    onNext={openIndex < flat.length - 1 ? () => setOpenId(flat[openIndex + 1].id) : undefined}
+                    onNext={openIndex >= 0 && openIndex < flat.length - 1 ? () => setOpenId(flat[openIndex + 1].id) : undefined}
                 />
             )}
         </>
@@ -483,6 +498,7 @@ function SwatchCard({ fabric, onOpen }: { fabric: CatalogueFabric; onOpen: () =>
 function FabricViewer({
     fabric,
     siblings,
+    pairs,
     whatsappNumber,
     onClose,
     onSelect,
@@ -491,6 +507,7 @@ function FabricViewer({
 }: {
     fabric: CatalogueFabric;
     siblings: CatalogueFabric[];
+    pairs: CatalogueFabric[];
     whatsappNumber: string;
     onClose: () => void;
     onSelect: (id: string) => void;
@@ -498,10 +515,7 @@ function FabricViewer({
     onNext?: () => void;
 }) {
     const [zoomState, setZoom] = useState<{ id: string; x: number; y: number } | null>(null);
-    // "In a room" stays selected while browsing, for fabrics that have a room photo.
-    const [preferRoom, setPreferRoom] = useState(false);
-    const showRoom = preferRoom && !!fabric.room;
-    const zoom = !showRoom && zoomState?.id === fabric.id ? zoomState : null;
+    const zoom = zoomState?.id === fabric.id ? zoomState : null;
     const closeRef = useRef<HTMLButtonElement>(null);
     const stripRef = useRef<HTMLDivElement>(null);
 
@@ -557,23 +571,17 @@ function FabricViewer({
                 onClick={(e) => e.stopPropagation()}
             >
                 <div
-                    className={`relative aspect-[10/11] w-full shrink-0 overflow-hidden md:aspect-auto md:h-[min(80vh,760px)] md:w-auto md:max-w-[62%] md:basis-[62%] ${
-                        showRoom ? "" : "cursor-zoom-in touch-none"
-                    }`}
+                    className="relative aspect-[10/11] w-full shrink-0 cursor-zoom-in touch-none overflow-hidden md:aspect-auto md:h-[min(80vh,760px)] md:w-auto md:max-w-[62%] md:basis-[62%]"
                     style={{ background: fabric.tone }}
-                    onPointerMove={showRoom ? undefined : moveZoom}
-                    onPointerDown={showRoom ? undefined : moveZoom}
+                    onPointerMove={moveZoom}
+                    onPointerDown={moveZoom}
                     onPointerLeave={() => setZoom(null)}
                     onPointerUp={(e) => e.pointerType !== "mouse" && setZoom(null)}
                 >
                     <img
-                        key={showRoom ? fabric.room : fabric.id}
-                        src={showRoom ? fabric.room : fabric.image}
-                        alt={
-                            showRoom
-                                ? `Curtains in ${fabric.collection}, shown in a room`
-                                : `${fabric.collection} fabric, ${fabricLabel(fabric)}`
-                        }
+                        key={fabric.id}
+                        src={fabric.image}
+                        alt={`${fabric.collection} fabric, ${fabricLabel(fabric)}`}
                         className="h-full w-full object-cover transition-transform duration-150 ease-out"
                         style={
                             zoom
@@ -582,36 +590,7 @@ function FabricViewer({
                         }
                         draggable={false}
                     />
-                    {fabric.room && (
-                        <div
-                            className="absolute left-3 top-3 flex rounded-full bg-white/90 p-1 text-[10px] font-semibold uppercase tracking-[0.16em] shadow"
-                            onPointerDown={(e) => e.stopPropagation()}
-                            onPointerMove={(e) => e.stopPropagation()}
-                        >
-                            {[
-                                { room: false, label: "Swatch" },
-                                { room: true, label: "In a room" },
-                            ].map((opt) => (
-                                <button
-                                    key={opt.label}
-                                    type="button"
-                                    aria-pressed={showRoom === opt.room}
-                                    onClick={() => setPreferRoom(opt.room)}
-                                    className={`rounded-full px-3 py-1.5 transition-colors ${
-                                        showRoom === opt.room ? "bg-[#1A1816] text-white" : "text-[#1A1816] hover:bg-[#F4EFE8]"
-                                    }`}
-                                >
-                                    {opt.label}
-                                </button>
-                            ))}
-                        </div>
-                    )}
-                    {showRoom && (
-                        <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-black/45 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white">
-                            Colour reference · pattern may differ
-                        </span>
-                    )}
-                    {!zoom && !showRoom && (
+                    {!zoom && (
                         <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-black/45 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white">
                             <span className="hidden md:inline">Hover to see the weave</span>
                             <span className="md:hidden">Press and hold to zoom</span>
@@ -653,9 +632,46 @@ function FabricViewer({
                     <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-[#E6DDD0] py-5 text-sm">
                         <Spec term="Composition" value={fabric.composition} />
                         <Spec term="Width" value={fabric.width} />
+                        {fabric.weight && <Spec term="Weight" value={fabric.weight} />}
                         <Spec term="Serial no." value={fabric.serial} />
                         <Spec term="Catalogue" value={fabric.volume} />
                     </dl>
+
+                    {pairs.length > 0 && (
+                        <div className="rounded-xl border border-[#E6DDD0] bg-white p-4">
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8B6E4B]">
+                                Double-layer pairing
+                            </p>
+                            <p className="mt-1 text-xs leading-relaxed text-[#5F5850]">
+                                {fabricTypeFor(fabric.collection, fabric.family) === "Sheers"
+                                    ? "Hang this sheer at the back, with one of these blackouts in front."
+                                    : pairs.length === 1
+                                      ? "Hang this sheer at the back, with this blackout in front."
+                                      : "Hang one of these sheers at the back, with this blackout in front."}
+                            </p>
+                            <div className="mt-3 flex flex-wrap gap-3">
+                                {pairs.map((p) => (
+                                    <button
+                                        key={p.id}
+                                        type="button"
+                                        onClick={() => onSelect(p.id)}
+                                        className="group flex items-center gap-3 rounded-lg p-1 pr-3 text-left hover:bg-[#F4EFE8]"
+                                    >
+                                        <span
+                                            className="h-14 w-14 shrink-0 overflow-hidden rounded-md ring-1 ring-black/5"
+                                            style={{ background: p.tone }}
+                                        >
+                                            <img src={p.thumb} alt="" loading="lazy" className="h-full w-full object-cover" />
+                                        </span>
+                                        <span>
+                                            <span className="block text-sm font-medium text-[#1A1816]">{p.collection}</span>
+                                            <span className="block text-xs text-[#8B7F72]">{fabricLabel(p)}</span>
+                                        </span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
 
                     {siblings.length > 1 && (
                         <div>

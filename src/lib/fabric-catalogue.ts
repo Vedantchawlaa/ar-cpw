@@ -7,9 +7,15 @@ export interface CatalogueFabric {
     page: number;
     serial: string;
     collection: string;
+    /** Parent collection when a catalogue collection is split into designs, e.g. "Glimmer Foil". */
+    family?: string;
     shade: string;
     composition: string;
     width: string;
+    /** Fabric weight, e.g. "250 gsm", when the catalogue prints it. */
+    weight?: string;
+    /** Ids of fabrics sold with this one as double-layer curtains (sheer behind, blackout in front). */
+    pairs?: string[];
     tone: string;
     image: string;
     thumb: string;
@@ -22,6 +28,8 @@ export interface FabricCollectionGroup {
     name: string;
     slug: string;
     volume: string;
+    /** Parent collection name; equals name when the collection isn't split. */
+    family: string;
     type: FabricType;
     fabrics: CatalogueFabric[];
 }
@@ -34,33 +42,64 @@ export interface FabricTypeGroup {
 }
 
 // Display order of fabric types. Collections are assigned by name below; new ones fall back by keyword.
-export const FABRIC_TYPES = ["Embroidered Sheers", "Textured Weaves", "Blackout", "More Fabrics"] as const;
+export const FABRIC_TYPES = ["Sheers", "Textured Weaves", "Blackout", "More Fabrics"] as const;
 export type FabricType = (typeof FABRIC_TYPES)[number];
 
 const TYPE_BLURBS: Record<FabricType, string> = {
-    "Embroidered Sheers": "Light, airy sheers with stitched leaves, trees and motifs.",
+    Sheers: "Light, airy voiles and sheers, plain or embroidered with leaves, trees and motifs.",
     "Textured Weaves": "Herringbone, crinkle and foil finishes with depth you can feel.",
     Blackout: "Room-darkening fabrics, plain and embossed, for bedrooms and media rooms.",
     "More Fabrics": "Other fabrics from our catalogues.",
 };
 
 const COLLECTION_TYPES: Record<string, FabricType> = {
-    vicinia: "Embroidered Sheers",
-    aspire: "Embroidered Sheers",
-    alpha: "Embroidered Sheers",
-    sparkle: "Embroidered Sheers",
+    vicinia: "Sheers",
+    aspire: "Sheers",
+    alpha: "Sheers",
+    sparkle: "Sheers",
     dubai: "Textured Weaves",
     "spring-foil": "Textured Weaves",
+    "midnight-guard": "Blackout",
     husk: "Textured Weaves",
+    // Empire (54" shiny jacquards, one collection per design number)
+    "empire-101": "Textured Weaves",
+    "empire-102": "Textured Weaves",
+    "empire-104": "Textured Weaves",
+    "b-soft": "Textured Weaves",
+    campus: "Textured Weaves",
+    "turkish-metallic": "Textured Weaves",
+    "audi-vol-1": "Textured Weaves",
+    "audi-vol-2": "Textured Weaves",
+    punch: "Sheers", // 105 gsm striped voile
+    // Volume 11 (48" jacquards)
+    stannley: "Textured Weaves",
+    morgan: "Textured Weaves",
+    leona: "Textured Weaves",
+    excellence: "Textured Weaves",
+    "digital-foil": "Textured Weaves",
+    spain: "Textured Weaves",
+    // Skyraa (54" jacquards and textures)
+    "new-heritage": "Textured Weaves",
+    "earthen-lilen": "Textured Weaves",
+    bubbles: "Textured Weaves",
+    roger: "Textured Weaves",
+    brovo: "Textured Weaves",
+    lavelle: "Textured Weaves",
+    macroni: "Textured Weaves",
     "blackout-plain": "Blackout",
 };
 
-export function fabricTypeFor(collection: string): FabricType {
+/**
+ * Fabric type for a collection: its own entry above, then keywords in its name (so a
+ * "Midnight Guard Sheer Voile" is a sheer even though its family is a blackout), then its family's entry.
+ */
+export function fabricTypeFor(collection: string, family?: string): FabricType {
     const slug = slugifyCollection(collection);
     if (COLLECTION_TYPES[slug]) return COLLECTION_TYPES[slug];
-    if (/\bemb\b|embroider|sheer/i.test(collection)) return "Embroidered Sheers";
+    if (/\bemb\b|embroider|sheer|voile/i.test(collection)) return "Sheers";
     if (/blackout|dimout/i.test(collection)) return "Blackout";
     if (/foil|jacquard|weave|texture/i.test(collection)) return "Textured Weaves";
+    if (family && family !== collection) return fabricTypeFor(family);
     return "More Fabrics";
 }
 
@@ -79,14 +118,24 @@ export function groupFabricsByCollection(fabrics: CatalogueFabric[]): FabricColl
             name: f.collection,
             slug,
             volume: f.volume,
-            type: fabricTypeFor(f.collection),
+            family: f.family ?? f.collection,
+            type: fabricTypeFor(f.collection, f.family),
             fabrics: [],
         };
         group.fabrics.push(f);
         map.set(slug, group);
     }
-    for (const g of map.values()) g.fabrics.sort((a, b) => a.page - b.page);
-    return [...map.values()].sort((a, b) => b.fabrics.length - a.fabrics.length || a.name.localeCompare(b.name));
+    const groups = [...map.values()];
+    for (const g of groups) g.fabrics.sort((a, b) => a.page - b.page);
+    // Largest families first; a split family's designs stay together, in catalogue order.
+    const familySize = new Map<string, number>();
+    for (const g of groups) familySize.set(g.family, (familySize.get(g.family) ?? 0) + g.fabrics.length);
+    return groups.sort(
+        (a, b) =>
+            familySize.get(b.family)! - familySize.get(a.family)! ||
+            a.family.localeCompare(b.family) ||
+            a.fabrics[0].page - b.fabrics[0].page,
+    );
 }
 
 /** Collections grouped under their fabric type, in FABRIC_TYPES order; empty types are dropped. */

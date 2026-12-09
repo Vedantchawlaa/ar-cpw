@@ -7,7 +7,7 @@ import { CATALOGUE_FABRICS, groupFabricsByCollection } from "@/lib/fabric-catalo
 export const metadata = {
     title: "Fabric Library | Chawla Parde Wala",
     description:
-        "Browse our curtain fabric swatches: embroidered sheers, textured weaves and blackout fabrics, shade by shade.",
+        "Browse our curtain fabric swatches: sheers and voiles, textured weaves and blackout fabrics, shade by shade.",
 };
 
 export default async function FabricLibraryPage({

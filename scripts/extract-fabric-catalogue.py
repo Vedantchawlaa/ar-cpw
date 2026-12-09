@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Extract clean fabric swatches + specs from supplier e-catalogue PDFs.
 
-Three catalogue layouts are recognised automatically:
+Four catalogue layouts are recognised automatically:
 
   spec-text  One fabric per page: pinked-edge swatch on top, a real-text spec block
              below (Serial No, Collection, Comp, Width, Shade). The embedded photo is a
@@ -9,11 +9,13 @@ Three catalogue layouts are recognised automatically:
              visible swatch area of the page.
   flat-ocr   Each page is one flat image: swatch on top, label baked into the picture
              (DN.NO, Width, Composition, Serial No, Shade No). Read with macOS Vision OCR.
-             Pages that are full-bleed room photos are kept as "room" images for the
-             swatch pages that follow them.
+             Pages that are full-bleed room photos are skipped (or, with SAVE_ROOMS, kept
+             as "room" images for the swatch pages that follow them).
+  design-text Real-text label with DESIGN NO / SHADE NO / SERIAL NO; each design number becomes
+             its own collection (e.g. "Empire 101").
   circles    Collage pages with round swatch photos in white rings. A square is cut
              from inside each circle using the original photo (so overlapping logos
-             are never included). Full-page photos without circles become room images.
+             are never included). Full-page photos without circles are skipped (or saved, with SAVE_ROOMS).
 
 Usage (needs: pip install pymupdf pillow; flat-ocr needs macOS + swift):
     python3 scripts/extract-fabric-catalogue.py "Volume 3=path/to/vol3.pdf" "Husk=path/to/Textured-HUSK.pdf"
@@ -36,6 +38,7 @@ from PIL import Image
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 IMG_DIR = os.path.join(ROOT, "public", "fabrics", "catalogue")
 MANIFEST = os.path.join(ROOT, "src", "data", "fabric-catalogue.json")
+OVERRIDES = os.path.join(os.path.dirname(__file__), "fabric-catalogue-overrides.json")
 OCR_SWIFT = os.path.join(os.path.dirname(__file__), "ocr.swift")
 
 # spec-text layout: outer search area and safe fallback inside the pinked edge (PDF points, 576x756 page).
@@ -44,9 +47,10 @@ FALLBACK_RECT = fitz.Rect(30, 40, 545, 595)
 EDGE_INSET = 4  # pt past the last row/column that still touches page white (pinking teeth)
 MAX_EDGE = 820  # px; the source photos carry little real detail beyond this
 ROOM_EDGE = 1400  # px, long edge of room photos
+SAVE_ROOMS = False  # room photos are recognised and skipped; set True to save them and link them to fabrics
 
 # Catalogue typos fixed on the way in.
-NAME_FIXES = {r"\bVERRTEX\b": "VERTEX"}
+NAME_FIXES = {r"\bVERRTEX\b": "VERTEX", r"\bNEWHERITAGE\b": "NEW HERITAGE"}
 
 
 def slugify(s: str) -> str:
@@ -54,7 +58,7 @@ def slugify(s: str) -> str:
 
 
 def nice_name(s: str) -> str:
-    s = s.strip(" :")
+    s = s.strip(" :.")
     for pat, rep in NAME_FIXES.items():
         s = re.sub(pat, rep, s, flags=re.I)
     s = s.title() if s.isupper() else s
@@ -62,6 +66,25 @@ def nice_name(s: str) -> str:
 
 
 # ---------------------------------------------------------------- shared helpers
+
+
+def load_overrides() -> dict:
+    if not os.path.exists(OVERRIDES):
+        return {}
+    with open(OVERRIDES) as f:
+        data = {k: v for k, v in json.load(f).items() if not k.startswith("_")}
+    # A catalogue's entry is either a list of rules or {"rules": [...], "pairs": [[page, ...], ...]}.
+    return {k: (v if isinstance(v, dict) else {"rules": v}) for k, v in data.items()}
+
+
+def apply_overrides(volume: str, page_no: int, spec: dict) -> dict:
+    """Applies fabric-catalogue-overrides.json rules for this catalogue page (before the id is built)."""
+    for rule in load_overrides().get(volume, {}).get("rules", []):
+        if page_no in rule.get("pages", []):
+            spec.update(rule.get("set", {}))
+            for key in rule.get("drop", []):
+                spec[key] = ""
+    return spec
 
 
 def clean_box(gray: Image.Image, x_range=None, y_seed=None, inset=4, white=252):
@@ -150,6 +173,8 @@ def detect_layout(doc: fitz.Document) -> str:
     sample = [doc[i] for i in range(min(doc.page_count, 6))]
     if any(re.search(r"\bCollection\b", p.get_text()) for p in sample):
         return "spec-text"
+    if any(re.search(r"\bDESIGN NO\b", p.get_text()) for p in sample):
+        return "design-text"
     for p in doc:
         if len(circle_rects(p)) >= 3:
             return "circles"
@@ -169,6 +194,8 @@ def parse_specs(text: str) -> dict:
             break
     shade_m = re.search(r"Shade\s*:\s*([^|]+?)(?:\s{2,}|$)", "\n".join(lines), re.M)
     shade = shade_m.group(1).strip() if shade_m else ""
+    if shade.isdigit() and len(shade) == 1:
+        shade = shade.zfill(2)  # "9" -> "09", matching the other catalogues
 
     # Values follow the three ":" separator lines, in Collection/Comp/Width order.
     values = []
@@ -183,7 +210,9 @@ def parse_specs(text: str) -> dict:
             j += 1
     collection, comp, width = (values + ["", "", ""])[:3]
     collection = re.sub(r"\s*Shade\s*:.*$", "", collection).strip()  # "BLACKOUT PLAIN Shade : 10"
+    weight_m = re.search(r"Weight\s*:\s*(\d+\s*gsm)", text, re.I)
     return {
+        "weight": weight_m.group(1).replace(" ", "").replace("gsm", " gsm").lower() if weight_m else "",
         "serial": serial.strip(),
         "collection": nice_name(collection),
         "composition": comp,
@@ -203,10 +232,24 @@ def source_scale(page: fitz.Page) -> float:
     return best
 
 
-def swatch_rect(page: fitz.Page) -> fitz.Rect:
+def background_mask(gray: Image.Image, white: int = 246) -> Image.Image:
+    """255 where the pixel is page background (white connected to the page border), else 0.
+    Bright highlights inside a shiny swatch are not connected to the border, so they don't count."""
+    from PIL import ImageDraw
+    bw = gray.point(lambda v: 255 if v >= white else 0)
+    w, h = bw.size
+    for seed in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1), (w // 2, 0), (0, h // 2), (w - 1, h // 2)]:
+        if bw.getpixel(seed) == 255:
+            ImageDraw.floodfill(bw, seed, 128)
+    return bw.point(lambda v: 255 if v == 128 else 0)
+
+
+def swatch_rect(page: fitz.Page, x_range=(30, 545), y_seed=300, flood: bool = False) -> fitz.Rect:
     pix = page.get_pixmap(dpi=72, clip=SEARCH_RECT, colorspace=fitz.csGRAY)
     gray = Image.frombytes("L", (pix.width, pix.height), pix.samples)
-    box = clean_box(gray, x_range=(30, 545), y_seed=300, inset=EDGE_INSET)
+    if flood:
+        gray = background_mask(gray)
+    box = clean_box(gray, x_range=x_range, y_seed=y_seed, inset=EDGE_INSET, white=255 if flood else 252)
     if not box:
         return FALLBACK_RECT
     r = fitz.Rect(*box)
@@ -221,6 +264,7 @@ def extract_spec_text(volume: str, doc: fitz.Document) -> list:
         if not specs["collection"]:
             print(f"  ! {volume} p{i+1}: no spec block, skipped", file=sys.stderr)
             continue
+        specs = apply_overrides(volume, i + 1, specs)
         serial = specs["serial"] or f"{i+1:02d}"
         fid = f"{vslug}-{slugify(specs['collection'])}-{slugify(serial)}"
         rect = swatch_rect(page)
@@ -230,8 +274,59 @@ def extract_spec_text(volume: str, doc: fitz.Document) -> list:
         entries.append({
             "id": fid, "volume": volume, "page": i + 1, "serial": serial,
             "collection": specs["collection"], "shade": specs["shade"],
+            **({"family": specs["family"]} if specs.get("family") else {}),
             "composition": specs["composition"], "width": specs["width"],
+            **({"weight": specs["weight"]} if specs["weight"] else {}),
             **save_swatch(im, fid),
+        })
+    return entries
+
+
+# ---------------------------------------------------------------- layout: design-text
+#
+# Real-text label with DESIGN NO / SHADE NO / SERIAL NO (e.g. EMPIRE). Each design number is
+# its own collection ("Empire 101"), shades are its colours. Swatch is a pinked cut-out on white.
+
+
+def parse_design_label(text: str) -> dict:
+    get = lambda pat: (re.search(pat, text, re.I | re.M) or [None, ""])[1].strip()
+    lines = [l.strip() for l in text.splitlines() if l.strip()]
+    name = ""
+    for i, l in enumerate(lines):
+        if l.upper().startswith("END USE") and i + 1 < len(lines):
+            name = lines[i + 1]
+            break
+    design = get(r"DESIGN NO\.?\s*:\s*(\S+)")
+    return {
+        "collection": nice_name(f"{name} {design}".strip()) if name else "",
+        "serial": get(r"SERIAL NO\.?\s*:?\s*\n?\s*(\d+)"),
+        "shade": get(r"SHADE NO\.?\s*:\s*(\S+)"),
+        "width": get(r"WIDTH\s*:\s*(\S+)").replace("''", '"'),
+        "composition": nice_name(get(r"COMPOSITION\s*:\s*(.+)$")),
+        "weight": "",
+    }
+
+
+def extract_design_text(volume: str, doc: fitz.Document) -> list:
+    vslug = slugify(volume)
+    entries = []
+    for i, page in enumerate(doc):
+        spec = parse_design_label(page.get_text())
+        if not spec["collection"]:
+            print(f"  ! {volume} p{i+1}: no design label, skipped", file=sys.stderr)
+            continue
+        spec = apply_overrides(volume, i + 1, spec)
+        serial = spec["serial"] or f"{i+1:02d}"
+        fid = f"{vslug}-{slugify(spec['collection'])}-{slugify(serial)}"
+        rect = swatch_rect(page, x_range=(70, 506), y_seed=330, flood=True)  # shiny fabric: only border-connected white is background
+        zoom = min(max(source_scale(page), 1.0) * 1.15, MAX_EDGE / rect.width)
+        pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), clip=rect)
+        entries.append({
+            "id": fid, "volume": volume, "page": i + 1, "serial": serial,
+            "collection": spec["collection"], "shade": spec["shade"],
+            **({"family": spec["family"]} if spec.get("family") else {}),
+            "composition": spec["composition"], "width": spec["width"],
+            **save_swatch(Image.open(io.BytesIO(pix.tobytes("png"))), fid),
         })
     return entries
 
@@ -263,15 +358,38 @@ def ocr(images: list) -> dict:
 def parse_label(lines: list) -> dict:
     t = " | ".join(lines)
     get = lambda pat: (re.search(pat, t, re.I) or [None, ""])[1].strip()
-    width = get(r"WIDTH\s*\|?\s*:?\s*([^|]+)")
+    # OCR may split "LABEL : value" into separate lines ("LABEL | : | value"), so allow any run of
+    # pipes and colons between a label and its value.
+    sep = r"(?:\s*[|:]\s*)*"
+    width = get(rf"WIDTH{sep}([^|]+?)(?:\s*/\s*WEIGHT.*)?(?=\||$)")
     width = re.sub(r"\s+", "", width).replace("|", "1").replace("/", " / ").replace("CMS", " cm")
+    width = re.sub(r"(\d)[\"'”″]+", r'\1"', width)  # OCR doubles inch marks: 48"' -> 48"
+    weight = get(rf"WEIGHT{sep}(\d+)\s*GSM")
+    series = nice_name(lines[0]) if lines else ""
+    # OCR reads "VOL-I" as "Vol-I" on one page and "Vol-1" on the next: write volumes as "Vol 1".
+    romans = {"I": "1", "II": "2", "III": "3", "IV": "4", "V": "5"}
+    series = re.sub(r"\bVol[-. ]*(I{1,3}|IV|V|\d+)\b",
+                    lambda m: f"Vol {romans.get(m.group(1).upper(), m.group(1))}", series, flags=re.I)
+    # "DN.NO. : 101 / SHADE NO : 01" — the design number ends where the shade starts.
+    collection = nice_name(get(rf"(?:DN\.?\s*NO\.?|DESIGN(?:\s*NO\.?)?){sep}([^|]+?)(?:\s*/\s*SHADE.*)?(?=\||$)"))
+    family = ""
+    if re.fullmatch(r"\d+", collection) and series:
+        # A bare design number names nothing on its own: show it as "<Series> 101", grouped by series.
+        collection, family = f"{series} {collection}", series
+    serial = get(rf"SERIAL\s*NO\.?{sep}(\d+)(?=\s*(?:\||$))")
+    if not serial:
+        # The serial sits in its own box: OCR often reads "SERIAL NO" first and the number a few lines on.
+        after = t.split("SERIAL NO", 1)[1] if "SERIAL NO" in t.upper() else ""
+        serial = next((p.strip() for p in after.split("|") if re.fullmatch(r"\s*\d{1,3}\s*", p)), "")
     return {
-        "collection": nice_name(get(r"DN\.?\s*NO\.?\s*\|?\s*:?\s*([^|]+)")),
-        "serial": get(r"SERIAL\s*NO\s*:?\s*(\d+)"),
-        "shade": get(r"SHADE\s*NO[^0-9|]*\|?\s*:?\s*(\d+)"),
+        "collection": collection,
+        "family": family,
+        "serial": serial,
+        "shade": get(rf"SHADE\s*NO[^0-9|]*{sep}(\d+)"),
         "width": width,
-        "composition": nice_name(get(r"COMPOSITION\s*:?\s*([^|]+)")),
-        "series": nice_name(lines[0]) if lines else "",
+        "weight": f"{weight} gsm" if weight else "",
+        "composition": nice_name(get(r"COMPOSITION\s*:?\s*([^|]+?)(?=\s*END\s*USE|\||$)")),
+        "series": series,
     }
 
 
@@ -296,6 +414,12 @@ def extract_flat_ocr(volume: str, doc: fitz.Document) -> list:
     swatches = [(i, im) for i, kind, im in pages if kind == "swatch"]
     labels = ocr([im.crop((int(im.width * 0.24), int(im.height * 0.835), im.width, im.height)) for _, im in swatches])
     label_by_page = {i: parse_label(labels.get(k, [])) for k, (i, _) in enumerate(swatches)}
+    # Some label bands start further left (e.g. "DESIGN :" at ~20% of the width): retry those wider.
+    retry = [(i, im) for i, im in swatches if not label_by_page[i]["collection"]]
+    if retry:
+        wide = ocr([im.crop((int(im.width * 0.19), int(im.height * 0.835), im.width, im.height)) for _, im in retry])
+        for k, (i, _) in enumerate(retry):
+            label_by_page[i] = parse_label(wide.get(k, []))
 
     # Pages share one layout, so use the typical (median) clean box, as fractions of the image,
     # for every page: a single page's detection can be thrown off by pale or speckled fabric.
@@ -314,24 +438,44 @@ def extract_flat_ocr(volume: str, doc: fitz.Document) -> list:
     for i, kind, im in pages:
         if kind == "room":
             room_n += 1
-            room_url = save_room(doc, biggest_image(doc[i])[0], f"{vslug}-room-{room_n:02d}")
+            if SAVE_ROOMS:
+                room_url = save_room(doc, biggest_image(doc[i])[0], f"{vslug}-room-{room_n:02d}")
             continue
         spec = label_by_page[i]
         if not spec["collection"]:
             print(f"  ! {volume} p{i+1}: label not readable, skipped", file=sys.stderr)
             continue
         box = (int(frac[0] * im.width), int(frac[1] * im.height), int(frac[2] * im.width), int(frac[3] * im.height))
+        spec = apply_overrides(volume, i + 1, spec)
         serial = spec["serial"] or f"{i+1:02d}"
         fid = f"{vslug}-{slugify(spec['collection'])}-{slugify(serial)}"
         entry = {
             "id": fid, "volume": spec["series"] or volume, "page": i + 1, "serial": serial,
             "collection": spec["collection"], "shade": spec["shade"],
+            **({"family": spec["family"]} if spec.get("family") else {}),
             "composition": spec["composition"], "width": spec["width"],
+            **({"weight": spec["weight"]} if spec.get("weight") else {}),
             **save_swatch(im.crop(box), fid),
         }
         if room_url:
             entry["room"] = room_url
         entries.append(entry)
+    # A series with a single design needs no number: show "Turkish Metallic", not "Turkish Metallic 101".
+    by_family = {}
+    for e in entries:
+        if e.get("family"):
+            by_family.setdefault(e["family"], set()).add(e["collection"])
+    for e in entries:
+        if e.get("family") and len(by_family[e["family"]]) == 1:
+            e["collection"] = e.pop("family")
+    # OCR sometimes misses the weight on a page: one collection shares one weight, so fill it in.
+    for coll in {e["collection"] for e in entries}:
+        weights = [e["weight"] for e in entries if e["collection"] == coll and e.get("weight")]
+        if weights:
+            common = max(set(weights), key=weights.count)
+            for e in entries:
+                if e["collection"] == coll and not e.get("weight"):
+                    e["weight"] = common
     widths = [e["width"] for e in entries if re.search(r"\d+\s*cm", e["width"])]
     if widths:
         common = max(set(widths), key=widths.count)
@@ -374,7 +518,7 @@ def extract_circles(volume: str, doc: fitz.Document) -> list:
         circles = sorted(circle_rects(page, visible_only=True), key=lambda r: (round(r.y0 / 50), r.x0))
         if not circles:
             xref = top_full_page_image(page)
-            if xref and not room_url:
+            if xref and not room_url and SAVE_ROOMS:
                 room_url = save_room(doc, xref, f"{vslug}-room-01")
             continue
         placed = []  # (rect, xref) of every photo on the page
@@ -417,7 +561,21 @@ def extract(volume: str, pdf_path: str) -> list:
     doc = fitz.open(pdf_path)
     layout = detect_layout(doc)
     print(f"  layout: {layout}")
-    return {"spec-text": extract_spec_text, "flat-ocr": extract_flat_ocr, "circles": extract_circles}[layout](volume, doc)
+    return {
+        "spec-text": extract_spec_text,
+        "design-text": extract_design_text,
+        "flat-ocr": extract_flat_ocr,
+        "circles": extract_circles,
+    }[layout](volume, doc)
+
+
+def link_pairs(volume: str, entries: list) -> None:
+    """Links fabrics sold together for double-layer curtains (from the overrides file's "pairs")."""
+    by_page = {e["page"]: e for e in entries}
+    for group in load_overrides().get(volume, {}).get("pairs", []):
+        members = [by_page[p] for p in group if p in by_page]
+        for e in members:
+            e["pairs"] = [m["id"] for m in members if m is not e]
 
 
 def main(args: list) -> None:
@@ -434,6 +592,7 @@ def main(args: list) -> None:
             sys.exit(f"Expected 'Catalogue name=path.pdf', got {arg!r}")
         print(f"Extracting {volume} from {os.path.basename(path)}")
         new = extract(volume, path)
+        link_pairs(volume, new)
         ids = {e["id"] for e in new}
         # replace earlier runs of this catalogue (matched by id prefix, since flat-ocr names its own series)
         prefix = slugify(volume) + "-"

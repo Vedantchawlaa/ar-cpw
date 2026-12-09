@@ -57,10 +57,18 @@
       "Bash(sed -i '' 's/Calculator, Images } from \"lucide-react\";/Calculator, Images, Layers } from \"lucide-react\";/; s#        { href: \"/collections\", icon: Grid, label: \"Collections\" },#        { href: \"/collections\", icon: Grid, label: \"Collections\" },\\\\n        { href: \"/fabric-library\", icon: Layers, label: \"Fabric Library\" },#' src/components/shop/HamburgerMenu.tsx)",
       "Bash(curl -s -o /dev/null -w \"%{http_code} %{time_total}s\\\\n\" http://localhost:3000/fabric-library)",
       "Bash(node /private/tmp/claude-501/-Users-tushr-ar-cpw/882f7a33-e570-459e-b322-4e39eccb7df0/scratchpad/pw/shot.mjs /private/tmp/claude-501/-Users-tushr-ar-cpw/882f7a33-e570-459e-b322-4e39eccb7df0/scratchpad/preview)",
-      "mcp__claude_ai_Google_Drive__search_files"
+      "mcp__claude_ai_Google_Drive__search_files",
+      "Bash(node /private/tmp/claude-501/-Users-tushr-ar-cpw/882f7a33-e570-459e-b322-4e39eccb7df0/scratchpad/pw/r.mjs /private/tmp/claude-501/-Users-tushr-ar-cpw/882f7a33-e570-459e-b322-4e39eccb7df0/scratchpad/preview2)",
+      "Bash(python3 - *)",
+      "Bash(sed -n 56,66p scripts/extract-fabric-catalogue.py; sed -n '/^def parse_specs/,/^def source_scale/p' scripts/extract-fabric-catalogue.py | head -40; grep -n '\"width\": specs\\\\[\"width\"\\\\]' scripts/extract-fabric-catalogue.py; grep -n \"Spec term\" src/components/fabrics/FabricLibrary.tsx; grep -n \"width: string;\" src/lib/fabric-catalogue.ts)",
+      "Bash(sed -n 1,40p src/lib/fabric-catalogue.ts | grep -n \"interface\\\\|: string\\\\|?:\" ; sed -n '/^export function fabricTypeFor/,/^}/p;/^export function groupFabricsByCollection/,/^}/p' src/lib/fabric-catalogue.ts; grep -n \"fabricTypeFor\" src/components/fabrics/FabricLibrary.tsx)"
     ],
     "additionalDirectories": [
-      "/Users/tushr/ar-cpw/src/app/(protected)/leads/[id]"
+      "/Users/tushr/ar-cpw/src/app/(protected)/leads/[id]",
+      "/Users/tushr/ar-cpw/src/components/fabrics",
+      "/Users/tushr/ar-cpw/public/fabrics/catalogue",
+      "/Users/tushr/ar-cpw/scripts",
+      "/Users/tushr/ar-cpw/src/lib"
     ]
   }
 }
