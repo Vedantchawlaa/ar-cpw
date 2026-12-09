@@ -8358,6 +8358,984 @@
     "catalogue": "Jackpot"
   },
   {
+    "id": "kynar-auli-107-21",
+    "volume": "Kynar",
+    "page": 19,
+    "serial": "21",
+    "collection": "Auli 107",
+    "shade": "02",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#d4d2c4",
+    "image": "/fabrics/catalogue/kynar-auli-107-21.webp",
+    "thumb": "/fabrics/catalogue/kynar-auli-107-21-sm.webp",
+    "size": [
+      592,
+      662
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-auli-107-22",
+    "volume": "Kynar",
+    "page": 20,
+    "serial": "22",
+    "collection": "Auli 107",
+    "shade": "03",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#a4a5a0",
+    "image": "/fabrics/catalogue/kynar-auli-107-22.webp",
+    "thumb": "/fabrics/catalogue/kynar-auli-107-22-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-auli-107-23",
+    "volume": "Kynar",
+    "page": 21,
+    "serial": "23",
+    "collection": "Auli 107",
+    "shade": "01",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#cdcecd",
+    "image": "/fabrics/catalogue/kynar-auli-107-23.webp",
+    "thumb": "/fabrics/catalogue/kynar-auli-107-23-sm.webp",
+    "size": [
+      592,
+      662
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-auli-107-24",
+    "volume": "Kynar",
+    "page": 22,
+    "serial": "24",
+    "collection": "Auli 107",
+    "shade": "04",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#d5d0b9",
+    "image": "/fabrics/catalogue/kynar-auli-107-24.webp",
+    "thumb": "/fabrics/catalogue/kynar-auli-107-24-sm.webp",
+    "size": [
+      595,
+      640
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-auli-107-25",
+    "volume": "Kynar",
+    "page": 23,
+    "serial": "25",
+    "collection": "Auli 107",
+    "shade": "05",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#baa985",
+    "image": "/fabrics/catalogue/kynar-auli-107-25.webp",
+    "thumb": "/fabrics/catalogue/kynar-auli-107-25-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-auli-107-26",
+    "volume": "Kynar",
+    "page": 24,
+    "serial": "26",
+    "collection": "Auli 107",
+    "shade": "06",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#817564",
+    "image": "/fabrics/catalogue/kynar-auli-107-26.webp",
+    "thumb": "/fabrics/catalogue/kynar-auli-107-26-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-auli-107-27",
+    "volume": "Kynar",
+    "page": 25,
+    "serial": "27",
+    "collection": "Auli 107",
+    "shade": "07",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#302624",
+    "image": "/fabrics/catalogue/kynar-auli-107-27.webp",
+    "thumb": "/fabrics/catalogue/kynar-auli-107-27-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-auli-107-28",
+    "volume": "Kynar",
+    "page": 26,
+    "serial": "28",
+    "collection": "Auli 107",
+    "shade": "08",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#90a19a",
+    "image": "/fabrics/catalogue/kynar-auli-107-28.webp",
+    "thumb": "/fabrics/catalogue/kynar-auli-107-28-sm.webp",
+    "size": [
+      595,
+      640
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-auli-107-29",
+    "volume": "Kynar",
+    "page": 27,
+    "serial": "29",
+    "collection": "Auli 107",
+    "shade": "09",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#b2928d",
+    "image": "/fabrics/catalogue/kynar-auli-107-29.webp",
+    "thumb": "/fabrics/catalogue/kynar-auli-107-29-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-auli-107-30",
+    "volume": "Kynar",
+    "page": 28,
+    "serial": "30",
+    "collection": "Auli 107",
+    "shade": "10",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#90877d",
+    "image": "/fabrics/catalogue/kynar-auli-107-30.webp",
+    "thumb": "/fabrics/catalogue/kynar-auli-107-30-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-auli-107-33",
+    "volume": "Kynar",
+    "page": 29,
+    "serial": "33",
+    "collection": "Auli 107",
+    "shade": "13",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#646663",
+    "image": "/fabrics/catalogue/kynar-auli-107-33.webp",
+    "thumb": "/fabrics/catalogue/kynar-auli-107-33-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-club-foil-01",
+    "volume": "Kynar",
+    "page": 1,
+    "serial": "01",
+    "collection": "Club Foil",
+    "shade": "9210",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#e6e6e6",
+    "image": "/fabrics/catalogue/kynar-club-foil-01.webp",
+    "thumb": "/fabrics/catalogue/kynar-club-foil-01-sm.webp",
+    "size": [
+      595,
+      640
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-club-foil-02",
+    "volume": "Kynar",
+    "page": 2,
+    "serial": "02",
+    "collection": "Club Foil",
+    "shade": "9201",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#e0e2d3",
+    "image": "/fabrics/catalogue/kynar-club-foil-02.webp",
+    "thumb": "/fabrics/catalogue/kynar-club-foil-02-sm.webp",
+    "size": [
+      595,
+      640
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-club-foil-03",
+    "volume": "Kynar",
+    "page": 3,
+    "serial": "03",
+    "collection": "Club Foil",
+    "shade": "9202",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#c9beaf",
+    "image": "/fabrics/catalogue/kynar-club-foil-03.webp",
+    "thumb": "/fabrics/catalogue/kynar-club-foil-03-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-club-foil-04",
+    "volume": "Kynar",
+    "page": 4,
+    "serial": "04",
+    "collection": "Club Foil",
+    "shade": "9206",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#84817b",
+    "image": "/fabrics/catalogue/kynar-club-foil-04.webp",
+    "thumb": "/fabrics/catalogue/kynar-club-foil-04-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-club-foil-05",
+    "volume": "Kynar",
+    "page": 5,
+    "serial": "05",
+    "collection": "Club Foil",
+    "shade": "9205",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#828388",
+    "image": "/fabrics/catalogue/kynar-club-foil-05.webp",
+    "thumb": "/fabrics/catalogue/kynar-club-foil-05-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-club-foil-06",
+    "volume": "Kynar",
+    "page": 6,
+    "serial": "06",
+    "collection": "Club Foil",
+    "shade": "9207",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#b3b4b8",
+    "image": "/fabrics/catalogue/kynar-club-foil-06.webp",
+    "thumb": "/fabrics/catalogue/kynar-club-foil-06-sm.webp",
+    "size": [
+      595,
+      640
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-club-foil-08",
+    "volume": "Kynar",
+    "page": 7,
+    "serial": "08",
+    "collection": "Club Foil",
+    "shade": "929",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#8895ac",
+    "image": "/fabrics/catalogue/kynar-club-foil-08.webp",
+    "thumb": "/fabrics/catalogue/kynar-club-foil-08-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-club-foil-09",
+    "volume": "Kynar",
+    "page": 8,
+    "serial": "09",
+    "collection": "Club Foil",
+    "shade": "9208",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#95adb5",
+    "image": "/fabrics/catalogue/kynar-club-foil-09.webp",
+    "thumb": "/fabrics/catalogue/kynar-club-foil-09-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-elana-11",
+    "volume": "Kynar",
+    "page": 9,
+    "serial": "11",
+    "collection": "Elana",
+    "shade": "01",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#eeebdf",
+    "image": "/fabrics/catalogue/kynar-elana-11.webp",
+    "thumb": "/fabrics/catalogue/kynar-elana-11-sm.webp",
+    "size": [
+      592,
+      662
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-elana-12",
+    "volume": "Kynar",
+    "page": 10,
+    "serial": "12",
+    "collection": "Elana",
+    "shade": "02",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#bebfb6",
+    "image": "/fabrics/catalogue/kynar-elana-12.webp",
+    "thumb": "/fabrics/catalogue/kynar-elana-12-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-elana-13",
+    "volume": "Kynar",
+    "page": 11,
+    "serial": "13",
+    "collection": "Elana",
+    "shade": "03",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#b4b4b2",
+    "image": "/fabrics/catalogue/kynar-elana-13.webp",
+    "thumb": "/fabrics/catalogue/kynar-elana-13-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-elana-14",
+    "volume": "Kynar",
+    "page": 12,
+    "serial": "14",
+    "collection": "Elana",
+    "shade": "05",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#c0b4b6",
+    "image": "/fabrics/catalogue/kynar-elana-14.webp",
+    "thumb": "/fabrics/catalogue/kynar-elana-14-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-elana-15",
+    "volume": "Kynar",
+    "page": 13,
+    "serial": "15",
+    "collection": "Elana",
+    "shade": "04",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#aa9e96",
+    "image": "/fabrics/catalogue/kynar-elana-15.webp",
+    "thumb": "/fabrics/catalogue/kynar-elana-15-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-elana-16",
+    "volume": "Kynar",
+    "page": 14,
+    "serial": "16",
+    "collection": "Elana",
+    "shade": "15",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#b2ac9f",
+    "image": "/fabrics/catalogue/kynar-elana-16.webp",
+    "thumb": "/fabrics/catalogue/kynar-elana-16-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-elana-17",
+    "volume": "Kynar",
+    "page": 15,
+    "serial": "17",
+    "collection": "Elana",
+    "shade": "09",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#a8a49e",
+    "image": "/fabrics/catalogue/kynar-elana-17.webp",
+    "thumb": "/fabrics/catalogue/kynar-elana-17-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-elana-18",
+    "volume": "Kynar",
+    "page": 16,
+    "serial": "18",
+    "collection": "Elana",
+    "shade": "12",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#a3aba0",
+    "image": "/fabrics/catalogue/kynar-elana-18.webp",
+    "thumb": "/fabrics/catalogue/kynar-elana-18-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-elana-19",
+    "volume": "Kynar",
+    "page": 17,
+    "serial": "19",
+    "collection": "Elana",
+    "shade": "07",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#77818b",
+    "image": "/fabrics/catalogue/kynar-elana-19.webp",
+    "thumb": "/fabrics/catalogue/kynar-elana-19-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-elana-20",
+    "volume": "Kynar",
+    "page": 18,
+    "serial": "20",
+    "collection": "Elana",
+    "shade": "11",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#9da3a6",
+    "image": "/fabrics/catalogue/kynar-elana-20.webp",
+    "thumb": "/fabrics/catalogue/kynar-elana-20-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-paisley-34",
+    "volume": "Kynar",
+    "page": 30,
+    "serial": "34",
+    "collection": "Etta Paisley",
+    "shade": "111",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#c5bbb1",
+    "image": "/fabrics/catalogue/kynar-etta-paisley-34.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-paisley-34-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-paisley-38",
+    "volume": "Kynar",
+    "page": 33,
+    "serial": "38",
+    "collection": "Etta Paisley",
+    "shade": "121",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#bbaf98",
+    "image": "/fabrics/catalogue/kynar-etta-paisley-38.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-paisley-38-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-paisley-42",
+    "volume": "Kynar",
+    "page": 36,
+    "serial": "42",
+    "collection": "Etta Paisley",
+    "shade": "117",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#ad9c7f",
+    "image": "/fabrics/catalogue/kynar-etta-paisley-42.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-paisley-42-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-paisley-46",
+    "volume": "Kynar",
+    "page": 39,
+    "serial": "46",
+    "collection": "Etta Paisley",
+    "shade": "194",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#c8b7b1",
+    "image": "/fabrics/catalogue/kynar-etta-paisley-46.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-paisley-46-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-paisley-50",
+    "volume": "Kynar",
+    "page": 42,
+    "serial": "50",
+    "collection": "Etta Paisley",
+    "shade": "166",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#bca39e",
+    "image": "/fabrics/catalogue/kynar-etta-paisley-50.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-paisley-50-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-paisley-54",
+    "volume": "Kynar",
+    "page": 45,
+    "serial": "54",
+    "collection": "Etta Paisley",
+    "shade": "210",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#9ba3a6",
+    "image": "/fabrics/catalogue/kynar-etta-paisley-54.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-paisley-54-sm.webp",
+    "size": [
+      592,
+      662
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-paisley-58",
+    "volume": "Kynar",
+    "page": 48,
+    "serial": "58",
+    "collection": "Etta Paisley",
+    "shade": "124",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#9aadab",
+    "image": "/fabrics/catalogue/kynar-etta-paisley-58.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-paisley-58-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-paisley-62",
+    "volume": "Kynar",
+    "page": 51,
+    "serial": "62",
+    "collection": "Etta Paisley",
+    "shade": "29",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#868b8e",
+    "image": "/fabrics/catalogue/kynar-etta-paisley-62.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-paisley-62-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-stria-35",
+    "volume": "Kynar",
+    "page": 31,
+    "serial": "35",
+    "collection": "Etta Stria",
+    "shade": "111",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#bfb6ae",
+    "image": "/fabrics/catalogue/kynar-etta-stria-35.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-stria-35-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-stria-39",
+    "volume": "Kynar",
+    "page": 34,
+    "serial": "39",
+    "collection": "Etta Stria",
+    "shade": "121",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#b7ac96",
+    "image": "/fabrics/catalogue/kynar-etta-stria-39.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-stria-39-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-stria-43",
+    "volume": "Kynar",
+    "page": 37,
+    "serial": "43",
+    "collection": "Etta Stria",
+    "shade": "117",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#a4967b",
+    "image": "/fabrics/catalogue/kynar-etta-stria-43.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-stria-43-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-stria-47",
+    "volume": "Kynar",
+    "page": 40,
+    "serial": "47",
+    "collection": "Etta Stria",
+    "shade": "194",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#a89992",
+    "image": "/fabrics/catalogue/kynar-etta-stria-47.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-stria-47-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-stria-51",
+    "volume": "Kynar",
+    "page": 43,
+    "serial": "51",
+    "collection": "Etta Stria",
+    "shade": "166",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#b09b96",
+    "image": "/fabrics/catalogue/kynar-etta-stria-51.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-stria-51-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-stria-55",
+    "volume": "Kynar",
+    "page": 46,
+    "serial": "55",
+    "collection": "Etta Stria",
+    "shade": "210",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#a7acaf",
+    "image": "/fabrics/catalogue/kynar-etta-stria-55.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-stria-55-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-stria-59",
+    "volume": "Kynar",
+    "page": 49,
+    "serial": "59",
+    "collection": "Etta Stria",
+    "shade": "124",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#95a19e",
+    "image": "/fabrics/catalogue/kynar-etta-stria-59.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-stria-59-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-stria-63",
+    "volume": "Kynar",
+    "page": 52,
+    "serial": "63",
+    "collection": "Etta Stria",
+    "shade": "209",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#878c90",
+    "image": "/fabrics/catalogue/kynar-etta-stria-63.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-stria-63-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-texture-37",
+    "volume": "Kynar",
+    "page": 32,
+    "serial": "37",
+    "collection": "Etta Texture",
+    "shade": "111",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#c2b9b0",
+    "image": "/fabrics/catalogue/kynar-etta-texture-37.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-texture-37-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-texture-41",
+    "volume": "Kynar",
+    "page": 35,
+    "serial": "41",
+    "collection": "Etta Texture",
+    "shade": "121",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#c0b8a0",
+    "image": "/fabrics/catalogue/kynar-etta-texture-41.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-texture-41-sm.webp",
+    "size": [
+      592,
+      662
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-texture-45",
+    "volume": "Kynar",
+    "page": 38,
+    "serial": "45",
+    "collection": "Etta Texture",
+    "shade": "117",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#a0927a",
+    "image": "/fabrics/catalogue/kynar-etta-texture-45.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-texture-45-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-texture-49",
+    "volume": "Kynar",
+    "page": 41,
+    "serial": "49",
+    "collection": "Etta Texture",
+    "shade": "194",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#b1a29f",
+    "image": "/fabrics/catalogue/kynar-etta-texture-49.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-texture-49-sm.webp",
+    "size": [
+      592,
+      662
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-texture-53",
+    "volume": "Kynar",
+    "page": 44,
+    "serial": "53",
+    "collection": "Etta Texture",
+    "shade": "166",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#b59a97",
+    "image": "/fabrics/catalogue/kynar-etta-texture-53.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-texture-53-sm.webp",
+    "size": [
+      592,
+      662
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-texture-57",
+    "volume": "Kynar",
+    "page": 47,
+    "serial": "57",
+    "collection": "Etta Texture",
+    "shade": "210",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#a5acb1",
+    "image": "/fabrics/catalogue/kynar-etta-texture-57.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-texture-57-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-texture-61",
+    "volume": "Kynar",
+    "page": 50,
+    "serial": "61",
+    "collection": "Etta Texture",
+    "shade": "124",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#9eabaa",
+    "image": "/fabrics/catalogue/kynar-etta-texture-61.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-texture-61-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
+    "id": "kynar-etta-texture-65",
+    "volume": "Kynar",
+    "page": 53,
+    "serial": "65",
+    "collection": "Etta Texture",
+    "shade": "209",
+    "family": "Etta",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#868a8d",
+    "image": "/fabrics/catalogue/kynar-etta-texture-65.webp",
+    "thumb": "/fabrics/catalogue/kynar-etta-texture-65-sm.webp",
+    "size": [
+      592,
+      664
+    ],
+    "catalogue": "Kynar"
+  },
+  {
     "id": "washington-lexus-101-25",
     "volume": "Lexus",
     "page": 25,

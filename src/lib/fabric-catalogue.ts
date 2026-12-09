@@ -93,6 +93,11 @@ const COLLECTION_TYPES: Record<string, FabricType> = {
     vellore: "Sheers",
     "oranza-khadi": "Sheers",
     "bombay-magic": "Sheers",
+    // Kynar (54" jacquards)
+    "club-foil": "Textured Weaves",
+    elana: "Textured Weaves",
+    "auli-107": "Textured Weaves",
+    etta: "Textured Weaves",
     focus: "Sheers", // 120 gsm plain voile
     punch: "Sheers", // 105 gsm striped voile
     // Volume 11 (48" jacquards)
