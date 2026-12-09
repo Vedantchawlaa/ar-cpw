@@ -81,6 +81,18 @@ const COLLECTION_TYPES: Record<string, FabricType> = {
     twister: "Textured Weaves", // 265 gsm
     jackpot: "Textured Weaves", // jacquard
     pearl: "Textured Weaves", // distressed jacquard (Self-Pearl)
+    // Sheer World (plain sheers and voiles)
+    torento: "Sheers",
+    opal: "Sheers",
+    "vibgyor-plain": "Sheers",
+    "vibgyor-lining": "Sheers",
+    "floss-net-jhad": "Sheers",
+    "floss-net-texture": "Sheers",
+    micro: "Sheers",
+    ador: "Sheers",
+    vellore: "Sheers",
+    "oranza-khadi": "Sheers",
+    "bombay-magic": "Sheers",
     focus: "Sheers", // 120 gsm plain voile
     punch: "Sheers", // 105 gsm striped voile
     // Volume 11 (48" jacquards)

@@ -12467,6 +12467,1212 @@
     "catalogue": "Sapphire"
   },
   {
+    "id": "sheer-world-ador-147",
+    "volume": "Sheer World",
+    "page": 47,
+    "serial": "147",
+    "collection": "Ador",
+    "shade": "01",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#c1c2c1",
+    "image": "/fabrics/catalogue/sheer-world-ador-147.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-ador-147-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-ador-148",
+    "volume": "Sheer World",
+    "page": 48,
+    "serial": "148",
+    "collection": "Ador",
+    "shade": "02",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#c5c5c5",
+    "image": "/fabrics/catalogue/sheer-world-ador-148.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-ador-148-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-ador-149",
+    "volume": "Sheer World",
+    "page": 49,
+    "serial": "149",
+    "collection": "Ador",
+    "shade": "03",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#b8b19c",
+    "image": "/fabrics/catalogue/sheer-world-ador-149.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-ador-149-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-ador-150",
+    "volume": "Sheer World",
+    "page": 50,
+    "serial": "150",
+    "collection": "Ador",
+    "shade": "05",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#a9a8a4",
+    "image": "/fabrics/catalogue/sheer-world-ador-150.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-ador-150-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-ador-151",
+    "volume": "Sheer World",
+    "page": 51,
+    "serial": "151",
+    "collection": "Ador",
+    "shade": "06",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#9f9f9d",
+    "image": "/fabrics/catalogue/sheer-world-ador-151.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-ador-151-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-ador-152",
+    "volume": "Sheer World",
+    "page": 52,
+    "serial": "152",
+    "collection": "Ador",
+    "shade": "07",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#7c7b7f",
+    "image": "/fabrics/catalogue/sheer-world-ador-152.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-ador-152-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-bombay-magic-162",
+    "volume": "Sheer World",
+    "page": 62,
+    "serial": "162",
+    "collection": "Bombay Magic",
+    "shade": "09",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#c3c3bf",
+    "image": "/fabrics/catalogue/sheer-world-bombay-magic-162.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-bombay-magic-162-sm.webp",
+    "size": [
+      733,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-bombay-magic-163",
+    "volume": "Sheer World",
+    "page": 63,
+    "serial": "163",
+    "collection": "Bombay Magic",
+    "shade": "03",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#b0a88b",
+    "image": "/fabrics/catalogue/sheer-world-bombay-magic-163.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-bombay-magic-163-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-bombay-magic-164",
+    "volume": "Sheer World",
+    "page": 64,
+    "serial": "164",
+    "collection": "Bombay Magic",
+    "shade": "15",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#999087",
+    "image": "/fabrics/catalogue/sheer-world-bombay-magic-164.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-bombay-magic-164-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-bombay-magic-165",
+    "volume": "Sheer World",
+    "page": 65,
+    "serial": "165",
+    "collection": "Bombay Magic",
+    "shade": "21",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#9a917f",
+    "image": "/fabrics/catalogue/sheer-world-bombay-magic-165.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-bombay-magic-165-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-bombay-magic-166",
+    "volume": "Sheer World",
+    "page": 66,
+    "serial": "166",
+    "collection": "Bombay Magic",
+    "shade": "27",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#998b74",
+    "image": "/fabrics/catalogue/sheer-world-bombay-magic-166.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-bombay-magic-166-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-bombay-magic-167",
+    "volume": "Sheer World",
+    "page": 67,
+    "serial": "167",
+    "collection": "Bombay Magic",
+    "shade": "33",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#606269",
+    "image": "/fabrics/catalogue/sheer-world-bombay-magic-167.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-bombay-magic-167-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-eden-sheer-134",
+    "volume": "Sheer World",
+    "page": 34,
+    "serial": "134",
+    "collection": "Eden Sheer",
+    "shade": "White",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#c2c4c7",
+    "image": "/fabrics/catalogue/sheer-world-eden-sheer-134.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-eden-sheer-134-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-eden-sheer-135",
+    "volume": "Sheer World",
+    "page": 35,
+    "serial": "135",
+    "collection": "Eden Sheer",
+    "shade": "Cream",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#c1bfb4",
+    "image": "/fabrics/catalogue/sheer-world-eden-sheer-135.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-eden-sheer-135-sm.webp",
+    "size": [
+      820,
+      782
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-floss-net-jhad-124",
+    "volume": "Sheer World",
+    "page": 24,
+    "serial": "124",
+    "collection": "Floss Net Jhad",
+    "shade": "White",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#cccccf",
+    "image": "/fabrics/catalogue/sheer-world-floss-net-jhad-124.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-floss-net-jhad-124-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-floss-net-jhad-125",
+    "volume": "Sheer World",
+    "page": 25,
+    "serial": "125",
+    "collection": "Floss Net Jhad",
+    "shade": "Cream",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#c2bcab",
+    "image": "/fabrics/catalogue/sheer-world-floss-net-jhad-125.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-floss-net-jhad-125-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-floss-net-jhad-126",
+    "volume": "Sheer World",
+    "page": 26,
+    "serial": "126",
+    "collection": "Floss Net Jhad",
+    "shade": "Gold",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#a79b86",
+    "image": "/fabrics/catalogue/sheer-world-floss-net-jhad-126.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-floss-net-jhad-126-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-floss-net-jhad-127",
+    "volume": "Sheer World",
+    "page": 27,
+    "serial": "127",
+    "collection": "Floss Net Jhad",
+    "shade": "English",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#a29286",
+    "image": "/fabrics/catalogue/sheer-world-floss-net-jhad-127.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-floss-net-jhad-127-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-floss-net-jhad-128",
+    "volume": "Sheer World",
+    "page": 28,
+    "serial": "128",
+    "collection": "Floss Net Jhad",
+    "shade": "Mint",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#8f8f92",
+    "image": "/fabrics/catalogue/sheer-world-floss-net-jhad-128.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-floss-net-jhad-128-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-floss-net-texture-129",
+    "volume": "Sheer World",
+    "page": 29,
+    "serial": "129",
+    "collection": "Floss Net Texture",
+    "shade": "White",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#b0b1b3",
+    "image": "/fabrics/catalogue/sheer-world-floss-net-texture-129.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-floss-net-texture-129-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-floss-net-texture-130",
+    "volume": "Sheer World",
+    "page": 30,
+    "serial": "130",
+    "collection": "Floss Net Texture",
+    "shade": "Cream",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#b8b6aa",
+    "image": "/fabrics/catalogue/sheer-world-floss-net-texture-130.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-floss-net-texture-130-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-floss-net-texture-131",
+    "volume": "Sheer World",
+    "page": 31,
+    "serial": "131",
+    "collection": "Floss Net Texture",
+    "shade": "Gold",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#95866c",
+    "image": "/fabrics/catalogue/sheer-world-floss-net-texture-131.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-floss-net-texture-131-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-floss-net-texture-132",
+    "volume": "Sheer World",
+    "page": 32,
+    "serial": "132",
+    "collection": "Floss Net Texture",
+    "shade": "English",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#867868",
+    "image": "/fabrics/catalogue/sheer-world-floss-net-texture-132.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-floss-net-texture-132-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-floss-net-texture-133",
+    "volume": "Sheer World",
+    "page": 33,
+    "serial": "133",
+    "collection": "Floss Net Texture",
+    "shade": "Mint",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#7b7c80",
+    "image": "/fabrics/catalogue/sheer-world-floss-net-texture-133.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-floss-net-texture-133-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-micro-136",
+    "volume": "Sheer World",
+    "page": 36,
+    "serial": "136",
+    "collection": "Micro",
+    "shade": "01",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#bebfc3",
+    "image": "/fabrics/catalogue/sheer-world-micro-136.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-micro-136-sm.webp",
+    "size": [
+      592,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-micro-137",
+    "volume": "Sheer World",
+    "page": 37,
+    "serial": "137",
+    "collection": "Micro",
+    "shade": "03",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#b8b9b8",
+    "image": "/fabrics/catalogue/sheer-world-micro-137.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-micro-137-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-micro-138",
+    "volume": "Sheer World",
+    "page": 38,
+    "serial": "138",
+    "collection": "Micro",
+    "shade": "02",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#aea793",
+    "image": "/fabrics/catalogue/sheer-world-micro-138.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-micro-138-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-micro-139",
+    "volume": "Sheer World",
+    "page": 39,
+    "serial": "139",
+    "collection": "Micro",
+    "shade": "04",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#a4957f",
+    "image": "/fabrics/catalogue/sheer-world-micro-139.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-micro-139-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-micro-140",
+    "volume": "Sheer World",
+    "page": 40,
+    "serial": "140",
+    "collection": "Micro",
+    "shade": "06",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#8f7e65",
+    "image": "/fabrics/catalogue/sheer-world-micro-140.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-micro-140-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-micro-141",
+    "volume": "Sheer World",
+    "page": 41,
+    "serial": "141",
+    "collection": "Micro",
+    "shade": "05",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#6b5c4e",
+    "image": "/fabrics/catalogue/sheer-world-micro-141.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-micro-141-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-micro-142",
+    "volume": "Sheer World",
+    "page": 42,
+    "serial": "142",
+    "collection": "Micro",
+    "shade": "08",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#5c4f45",
+    "image": "/fabrics/catalogue/sheer-world-micro-142.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-micro-142-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-micro-143",
+    "volume": "Sheer World",
+    "page": 43,
+    "serial": "143",
+    "collection": "Micro",
+    "shade": "09",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#98857f",
+    "image": "/fabrics/catalogue/sheer-world-micro-143.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-micro-143-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-micro-144",
+    "volume": "Sheer World",
+    "page": 44,
+    "serial": "144",
+    "collection": "Micro",
+    "shade": "11",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#75706a",
+    "image": "/fabrics/catalogue/sheer-world-micro-144.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-micro-144-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-micro-145",
+    "volume": "Sheer World",
+    "page": 45,
+    "serial": "145",
+    "collection": "Micro",
+    "shade": "10",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#9a9f9e",
+    "image": "/fabrics/catalogue/sheer-world-micro-145.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-micro-145-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-micro-146",
+    "volume": "Sheer World",
+    "page": 46,
+    "serial": "146",
+    "collection": "Micro",
+    "shade": "08",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#7a8082",
+    "image": "/fabrics/catalogue/sheer-world-micro-146.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-micro-146-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-opal-105",
+    "volume": "Sheer World",
+    "page": 5,
+    "serial": "105",
+    "collection": "Opal",
+    "shade": "01",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#c0c3c5",
+    "image": "/fabrics/catalogue/sheer-world-opal-105.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-opal-105-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-opal-106",
+    "volume": "Sheer World",
+    "page": 6,
+    "serial": "106",
+    "collection": "Opal",
+    "shade": "02",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#a8aaa8",
+    "image": "/fabrics/catalogue/sheer-world-opal-106.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-opal-106-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-opal-107",
+    "volume": "Sheer World",
+    "page": 7,
+    "serial": "107",
+    "collection": "Opal",
+    "shade": "05",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#868071",
+    "image": "/fabrics/catalogue/sheer-world-opal-107.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-opal-107-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-opal-108",
+    "volume": "Sheer World",
+    "page": 8,
+    "serial": "108",
+    "collection": "Opal",
+    "shade": "07",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#868c91",
+    "image": "/fabrics/catalogue/sheer-world-opal-108.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-opal-108-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-opal-109",
+    "volume": "Sheer World",
+    "page": 9,
+    "serial": "109",
+    "collection": "Opal",
+    "shade": "03",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#a29c8f",
+    "image": "/fabrics/catalogue/sheer-world-opal-109.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-opal-109-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-opal-110",
+    "volume": "Sheer World",
+    "page": 10,
+    "serial": "110",
+    "collection": "Opal",
+    "shade": "06",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#989b9c",
+    "image": "/fabrics/catalogue/sheer-world-opal-110.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-opal-110-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-opal-111",
+    "volume": "Sheer World",
+    "page": 11,
+    "serial": "111",
+    "collection": "Opal",
+    "shade": "04",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#9e9c98",
+    "image": "/fabrics/catalogue/sheer-world-opal-111.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-opal-111-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-oranza-khadi-159",
+    "volume": "Sheer World",
+    "page": 59,
+    "serial": "159",
+    "collection": "Oranza Khadi",
+    "shade": "F1",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#b8bcc0",
+    "image": "/fabrics/catalogue/sheer-world-oranza-khadi-159.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-oranza-khadi-159-sm.webp",
+    "size": [
+      820,
+      680
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-oranza-khadi-160",
+    "volume": "Sheer World",
+    "page": 60,
+    "serial": "160",
+    "collection": "Oranza Khadi",
+    "shade": "F2",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#b8bdbf",
+    "image": "/fabrics/catalogue/sheer-world-oranza-khadi-160.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-oranza-khadi-160-sm.webp",
+    "size": [
+      820,
+      680
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-oranza-khadi-161",
+    "volume": "Sheer World",
+    "page": 61,
+    "serial": "161",
+    "collection": "Oranza Khadi",
+    "shade": "F3",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#bbb8aa",
+    "image": "/fabrics/catalogue/sheer-world-oranza-khadi-161.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-oranza-khadi-161-sm.webp",
+    "size": [
+      820,
+      815
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-torento-101",
+    "volume": "Sheer World",
+    "page": 1,
+    "serial": "101",
+    "collection": "Torento",
+    "shade": "Grey",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#acaaa7",
+    "image": "/fabrics/catalogue/sheer-world-torento-101.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-torento-101-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-torento-102",
+    "volume": "Sheer World",
+    "page": 2,
+    "serial": "102",
+    "collection": "Torento",
+    "shade": "Off White",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#c5c6c7",
+    "image": "/fabrics/catalogue/sheer-world-torento-102.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-torento-102-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-torento-103",
+    "volume": "Sheer World",
+    "page": 3,
+    "serial": "103",
+    "collection": "Torento",
+    "shade": "Cream",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#b7b3a3",
+    "image": "/fabrics/catalogue/sheer-world-torento-103.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-torento-103-sm.webp",
+    "size": [
+      733,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-torento-104",
+    "volume": "Sheer World",
+    "page": 4,
+    "serial": "104",
+    "collection": "Torento",
+    "shade": "Pastal Fawn",
+    "composition": "100% poly",
+    "width": "54\"",
+    "tone": "#9f998e",
+    "image": "/fabrics/catalogue/sheer-world-torento-104.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-torento-104-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-vellore-153",
+    "volume": "Sheer World",
+    "page": 53,
+    "serial": "153",
+    "collection": "Vellore",
+    "shade": "4101",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#c2c4c9",
+    "image": "/fabrics/catalogue/sheer-world-vellore-153.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-vellore-153-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-vellore-154",
+    "volume": "Sheer World",
+    "page": 54,
+    "serial": "154",
+    "collection": "Vellore",
+    "shade": "4102",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#c2c2bc",
+    "image": "/fabrics/catalogue/sheer-world-vellore-154.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-vellore-154-sm.webp",
+    "size": [
+      733,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-vellore-155",
+    "volume": "Sheer World",
+    "page": 55,
+    "serial": "155",
+    "collection": "Vellore",
+    "shade": "4103",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#c5bca3",
+    "image": "/fabrics/catalogue/sheer-world-vellore-155.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-vellore-155-sm.webp",
+    "size": [
+      733,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-vellore-156",
+    "volume": "Sheer World",
+    "page": 56,
+    "serial": "156",
+    "collection": "Vellore",
+    "shade": "4104",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#9c9281",
+    "image": "/fabrics/catalogue/sheer-world-vellore-156.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-vellore-156-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-vellore-157",
+    "volume": "Sheer World",
+    "page": 57,
+    "serial": "157",
+    "collection": "Vellore",
+    "shade": "4105",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#7b7369",
+    "image": "/fabrics/catalogue/sheer-world-vellore-157.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-vellore-157-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-vellore-158",
+    "volume": "Sheer World",
+    "page": 58,
+    "serial": "158",
+    "collection": "Vellore",
+    "shade": "4106",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#5f6366",
+    "image": "/fabrics/catalogue/sheer-world-vellore-158.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-vellore-158-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-vibgyor-lining-118",
+    "volume": "Sheer World",
+    "page": 18,
+    "serial": "118",
+    "collection": "Vibgyor Lining",
+    "shade": "01",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#bebcb7",
+    "image": "/fabrics/catalogue/sheer-world-vibgyor-lining-118.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-vibgyor-lining-118-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-vibgyor-lining-119",
+    "volume": "Sheer World",
+    "page": 19,
+    "serial": "119",
+    "collection": "Vibgyor Lining",
+    "shade": "02",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#c7c2b4",
+    "image": "/fabrics/catalogue/sheer-world-vibgyor-lining-119.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-vibgyor-lining-119-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-vibgyor-lining-120",
+    "volume": "Sheer World",
+    "page": 20,
+    "serial": "120",
+    "collection": "Vibgyor Lining",
+    "shade": "03",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#a69c88",
+    "image": "/fabrics/catalogue/sheer-world-vibgyor-lining-120.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-vibgyor-lining-120-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-vibgyor-lining-121",
+    "volume": "Sheer World",
+    "page": 21,
+    "serial": "121",
+    "collection": "Vibgyor Lining",
+    "shade": "07",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#9a9080",
+    "image": "/fabrics/catalogue/sheer-world-vibgyor-lining-121.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-vibgyor-lining-121-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-vibgyor-lining-122",
+    "volume": "Sheer World",
+    "page": 22,
+    "serial": "122",
+    "collection": "Vibgyor Lining",
+    "shade": "04",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#998e7d",
+    "image": "/fabrics/catalogue/sheer-world-vibgyor-lining-122.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-vibgyor-lining-122-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-vibgyor-lining-123",
+    "volume": "Sheer World",
+    "page": 23,
+    "serial": "123",
+    "collection": "Vibgyor Lining",
+    "shade": "08",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#8e9093",
+    "image": "/fabrics/catalogue/sheer-world-vibgyor-lining-123.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-vibgyor-lining-123-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-vibgyor-plain-112",
+    "volume": "Sheer World",
+    "page": 12,
+    "serial": "112",
+    "collection": "Vibgyor Plain",
+    "shade": "01",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#babdc1",
+    "image": "/fabrics/catalogue/sheer-world-vibgyor-plain-112.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-vibgyor-plain-112-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-vibgyor-plain-113",
+    "volume": "Sheer World",
+    "page": 13,
+    "serial": "113",
+    "collection": "Vibgyor Plain",
+    "shade": "02",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#a8a8a2",
+    "image": "/fabrics/catalogue/sheer-world-vibgyor-plain-113.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-vibgyor-plain-113-sm.webp",
+    "size": [
+      732,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-vibgyor-plain-114",
+    "volume": "Sheer World",
+    "page": 14,
+    "serial": "114",
+    "collection": "Vibgyor Plain",
+    "shade": "07",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#ada294",
+    "image": "/fabrics/catalogue/sheer-world-vibgyor-plain-114.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-vibgyor-plain-114-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-vibgyor-plain-115",
+    "volume": "Sheer World",
+    "page": 15,
+    "serial": "115",
+    "collection": "Vibgyor Plain",
+    "shade": "03",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#9f9583",
+    "image": "/fabrics/catalogue/sheer-world-vibgyor-plain-115.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-vibgyor-plain-115-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-vibgyor-plain-116",
+    "volume": "Sheer World",
+    "page": 16,
+    "serial": "116",
+    "collection": "Vibgyor Plain",
+    "shade": "04",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#a1917a",
+    "image": "/fabrics/catalogue/sheer-world-vibgyor-plain-116.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-vibgyor-plain-116-sm.webp",
+    "size": [
+      820,
+      731
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
+    "id": "sheer-world-vibgyor-plain-117",
+    "volume": "Sheer World",
+    "page": 17,
+    "serial": "117",
+    "collection": "Vibgyor Plain",
+    "shade": "08",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#878a8b",
+    "image": "/fabrics/catalogue/sheer-world-vibgyor-plain-117.webp",
+    "thumb": "/fabrics/catalogue/sheer-world-vibgyor-plain-117-sm.webp",
+    "size": [
+      761,
+      820
+    ],
+    "catalogue": "Sheer World"
+  },
+  {
     "id": "skyraa-brovo-26",
     "volume": "Skyraa",
     "page": 26,
