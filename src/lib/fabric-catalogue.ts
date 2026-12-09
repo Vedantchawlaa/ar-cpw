@@ -80,6 +80,7 @@ const COLLECTION_TYPES: Record<string, FabricType> = {
     sapphire: "Textured Weaves", // 260 gsm jacquards
     twister: "Textured Weaves", // 265 gsm
     jackpot: "Textured Weaves", // jacquard
+    pearl: "Textured Weaves", // distressed jacquard (Self-Pearl)
     focus: "Sheers", // 120 gsm plain voile
     punch: "Sheers", // 105 gsm striped voile
     // Volume 11 (48" jacquards)
