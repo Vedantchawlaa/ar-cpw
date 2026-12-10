@@ -98,6 +98,11 @@ const COLLECTION_TYPES: Record<string, FabricType> = {
     elana: "Textured Weaves",
     "auli-107": "Textured Weaves",
     etta: "Textured Weaves",
+    almaity: "Textured Weaves",
+    manila: "Textured Weaves",
+    "geneva-1": "Textured Weaves",
+    "geneva-2": "Textured Weaves",
+    "simona-5491": "Textured Weaves",
     focus: "Sheers", // 120 gsm plain voile
     punch: "Sheers", // 105 gsm striped voile
     // Volume 11 (48" jacquards)

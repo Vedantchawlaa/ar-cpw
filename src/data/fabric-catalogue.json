@@ -12445,6 +12445,742 @@
     "catalogue": "Punch"
   },
   {
+    "id": "rolex-almaity-01",
+    "volume": "Rolex",
+    "page": 1,
+    "serial": "01",
+    "collection": "Almaity",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#b4b0a0",
+    "image": "/fabrics/catalogue/rolex-almaity-01.webp",
+    "thumb": "/fabrics/catalogue/rolex-almaity-01-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-almaity-02",
+    "volume": "Rolex",
+    "page": 2,
+    "serial": "02",
+    "collection": "Almaity",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#989184",
+    "image": "/fabrics/catalogue/rolex-almaity-02.webp",
+    "thumb": "/fabrics/catalogue/rolex-almaity-02-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-almaity-03",
+    "volume": "Rolex",
+    "page": 3,
+    "serial": "03",
+    "collection": "Almaity",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#b7ac96",
+    "image": "/fabrics/catalogue/rolex-almaity-03.webp",
+    "thumb": "/fabrics/catalogue/rolex-almaity-03-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-almaity-04",
+    "volume": "Rolex",
+    "page": 4,
+    "serial": "04",
+    "collection": "Almaity",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#b1a19b",
+    "image": "/fabrics/catalogue/rolex-almaity-04.webp",
+    "thumb": "/fabrics/catalogue/rolex-almaity-04-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-almaity-05",
+    "volume": "Rolex",
+    "page": 5,
+    "serial": "05",
+    "collection": "Almaity",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#96a093",
+    "image": "/fabrics/catalogue/rolex-almaity-05.webp",
+    "thumb": "/fabrics/catalogue/rolex-almaity-05-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-almaity-06",
+    "volume": "Rolex",
+    "page": 6,
+    "serial": "06",
+    "collection": "Almaity",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#656b79",
+    "image": "/fabrics/catalogue/rolex-almaity-06.webp",
+    "thumb": "/fabrics/catalogue/rolex-almaity-06-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-almaity-07",
+    "volume": "Rolex",
+    "page": 7,
+    "serial": "07",
+    "collection": "Almaity",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#7e6c6d",
+    "image": "/fabrics/catalogue/rolex-almaity-07.webp",
+    "thumb": "/fabrics/catalogue/rolex-almaity-07-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-almaity-08",
+    "volume": "Rolex",
+    "page": 8,
+    "serial": "08",
+    "collection": "Almaity",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#7a7264",
+    "image": "/fabrics/catalogue/rolex-almaity-08.webp",
+    "thumb": "/fabrics/catalogue/rolex-almaity-08-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-almaity-09",
+    "volume": "Rolex",
+    "page": 9,
+    "serial": "09",
+    "collection": "Almaity",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#6e7277",
+    "image": "/fabrics/catalogue/rolex-almaity-09.webp",
+    "thumb": "/fabrics/catalogue/rolex-almaity-09-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-geneva-1-10",
+    "volume": "Rolex",
+    "page": 10,
+    "serial": "10",
+    "collection": "Geneva-1",
+    "shade": "",
+    "family": "Geneva",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#e1e0d4",
+    "image": "/fabrics/catalogue/rolex-geneva-1-10.webp",
+    "thumb": "/fabrics/catalogue/rolex-geneva-1-10-sm.webp",
+    "size": [
+      595,
+      640
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-geneva-1-12",
+    "volume": "Rolex",
+    "page": 12,
+    "serial": "12",
+    "collection": "Geneva-1",
+    "shade": "",
+    "family": "Geneva",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#bfb6a5",
+    "image": "/fabrics/catalogue/rolex-geneva-1-12.webp",
+    "thumb": "/fabrics/catalogue/rolex-geneva-1-12-sm.webp",
+    "size": [
+      595,
+      640
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-geneva-1-14",
+    "volume": "Rolex",
+    "page": 14,
+    "serial": "14",
+    "collection": "Geneva-1",
+    "shade": "",
+    "family": "Geneva",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#ada09b",
+    "image": "/fabrics/catalogue/rolex-geneva-1-14.webp",
+    "thumb": "/fabrics/catalogue/rolex-geneva-1-14-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-geneva-1-16",
+    "volume": "Rolex",
+    "page": 16,
+    "serial": "16",
+    "collection": "Geneva-1",
+    "shade": "",
+    "family": "Geneva",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#7c6d70",
+    "image": "/fabrics/catalogue/rolex-geneva-1-16.webp",
+    "thumb": "/fabrics/catalogue/rolex-geneva-1-16-sm.webp",
+    "size": [
+      592,
+      662
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-geneva-1-18",
+    "volume": "Rolex",
+    "page": 18,
+    "serial": "18",
+    "collection": "Geneva-1",
+    "shade": "",
+    "family": "Geneva",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#726d66",
+    "image": "/fabrics/catalogue/rolex-geneva-1-18.webp",
+    "thumb": "/fabrics/catalogue/rolex-geneva-1-18-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-geneva-1-20",
+    "volume": "Rolex",
+    "page": 20,
+    "serial": "20",
+    "collection": "Geneva-1",
+    "shade": "",
+    "family": "Geneva",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#c6c8c4",
+    "image": "/fabrics/catalogue/rolex-geneva-1-20.webp",
+    "thumb": "/fabrics/catalogue/rolex-geneva-1-20-sm.webp",
+    "size": [
+      595,
+      640
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-geneva-1-22",
+    "volume": "Rolex",
+    "page": 22,
+    "serial": "22",
+    "collection": "Geneva-1",
+    "shade": "",
+    "family": "Geneva",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#9aa59e",
+    "image": "/fabrics/catalogue/rolex-geneva-1-22.webp",
+    "thumb": "/fabrics/catalogue/rolex-geneva-1-22-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-geneva-1-24",
+    "volume": "Rolex",
+    "page": 24,
+    "serial": "24",
+    "collection": "Geneva-1",
+    "shade": "",
+    "family": "Geneva",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#84898e",
+    "image": "/fabrics/catalogue/rolex-geneva-1-24.webp",
+    "thumb": "/fabrics/catalogue/rolex-geneva-1-24-sm.webp",
+    "size": [
+      595,
+      640
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-geneva-2-11",
+    "volume": "Rolex",
+    "page": 11,
+    "serial": "11",
+    "collection": "Geneva-2",
+    "shade": "",
+    "family": "Geneva",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#e8e6d9",
+    "image": "/fabrics/catalogue/rolex-geneva-2-11.webp",
+    "thumb": "/fabrics/catalogue/rolex-geneva-2-11-sm.webp",
+    "size": [
+      595,
+      640
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-geneva-2-13",
+    "volume": "Rolex",
+    "page": 13,
+    "serial": "13",
+    "collection": "Geneva-2",
+    "shade": "",
+    "family": "Geneva",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#c8bca7",
+    "image": "/fabrics/catalogue/rolex-geneva-2-13.webp",
+    "thumb": "/fabrics/catalogue/rolex-geneva-2-13-sm.webp",
+    "size": [
+      595,
+      640
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-geneva-2-15",
+    "volume": "Rolex",
+    "page": 15,
+    "serial": "15",
+    "collection": "Geneva-2",
+    "shade": "",
+    "family": "Geneva",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#b5a39d",
+    "image": "/fabrics/catalogue/rolex-geneva-2-15.webp",
+    "thumb": "/fabrics/catalogue/rolex-geneva-2-15-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-geneva-2-17",
+    "volume": "Rolex",
+    "page": 17,
+    "serial": "17",
+    "collection": "Geneva-2",
+    "shade": "",
+    "family": "Geneva",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#816f73",
+    "image": "/fabrics/catalogue/rolex-geneva-2-17.webp",
+    "thumb": "/fabrics/catalogue/rolex-geneva-2-17-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-geneva-2-19",
+    "volume": "Rolex",
+    "page": 19,
+    "serial": "19",
+    "collection": "Geneva-2",
+    "shade": "",
+    "family": "Geneva",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#756d64",
+    "image": "/fabrics/catalogue/rolex-geneva-2-19.webp",
+    "thumb": "/fabrics/catalogue/rolex-geneva-2-19-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-geneva-2-21",
+    "volume": "Rolex",
+    "page": 21,
+    "serial": "21",
+    "collection": "Geneva-2",
+    "shade": "",
+    "family": "Geneva",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#cecfcb",
+    "image": "/fabrics/catalogue/rolex-geneva-2-21.webp",
+    "thumb": "/fabrics/catalogue/rolex-geneva-2-21-sm.webp",
+    "size": [
+      595,
+      640
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-geneva-2-23",
+    "volume": "Rolex",
+    "page": 23,
+    "serial": "23",
+    "collection": "Geneva-2",
+    "shade": "",
+    "family": "Geneva",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#a4afa8",
+    "image": "/fabrics/catalogue/rolex-geneva-2-23.webp",
+    "thumb": "/fabrics/catalogue/rolex-geneva-2-23-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-geneva-2-25",
+    "volume": "Rolex",
+    "page": 25,
+    "serial": "25",
+    "collection": "Geneva-2",
+    "shade": "",
+    "family": "Geneva",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#898d92",
+    "image": "/fabrics/catalogue/rolex-geneva-2-25.webp",
+    "thumb": "/fabrics/catalogue/rolex-geneva-2-25-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-manila-26",
+    "volume": "Rolex",
+    "page": 26,
+    "serial": "26",
+    "collection": "Manila",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#d3cebe",
+    "image": "/fabrics/catalogue/rolex-manila-26.webp",
+    "thumb": "/fabrics/catalogue/rolex-manila-26-sm.webp",
+    "size": [
+      595,
+      640
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-manila-27",
+    "volume": "Rolex",
+    "page": 27,
+    "serial": "27",
+    "collection": "Manila",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#b6b3a9",
+    "image": "/fabrics/catalogue/rolex-manila-27.webp",
+    "thumb": "/fabrics/catalogue/rolex-manila-27-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-manila-28",
+    "volume": "Rolex",
+    "page": 28,
+    "serial": "28",
+    "collection": "Manila",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#c3c2b9",
+    "image": "/fabrics/catalogue/rolex-manila-28.webp",
+    "thumb": "/fabrics/catalogue/rolex-manila-28-sm.webp",
+    "size": [
+      592,
+      662
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-manila-29",
+    "volume": "Rolex",
+    "page": 29,
+    "serial": "29",
+    "collection": "Manila",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#bcb5a5",
+    "image": "/fabrics/catalogue/rolex-manila-29.webp",
+    "thumb": "/fabrics/catalogue/rolex-manila-29-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-manila-30",
+    "volume": "Rolex",
+    "page": 30,
+    "serial": "30",
+    "collection": "Manila",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#c5b3b4",
+    "image": "/fabrics/catalogue/rolex-manila-30.webp",
+    "thumb": "/fabrics/catalogue/rolex-manila-30-sm.webp",
+    "size": [
+      595,
+      640
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-manila-31",
+    "volume": "Rolex",
+    "page": 31,
+    "serial": "31",
+    "collection": "Manila",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#acbabc",
+    "image": "/fabrics/catalogue/rolex-manila-31.webp",
+    "thumb": "/fabrics/catalogue/rolex-manila-31-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-manila-32",
+    "volume": "Rolex",
+    "page": 32,
+    "serial": "32",
+    "collection": "Manila",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#9ca4ac",
+    "image": "/fabrics/catalogue/rolex-manila-32.webp",
+    "thumb": "/fabrics/catalogue/rolex-manila-32-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-manila-33",
+    "volume": "Rolex",
+    "page": 33,
+    "serial": "33",
+    "collection": "Manila",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#7a746b",
+    "image": "/fabrics/catalogue/rolex-manila-33.webp",
+    "thumb": "/fabrics/catalogue/rolex-manila-33-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-manila-34",
+    "volume": "Rolex",
+    "page": 34,
+    "serial": "34",
+    "collection": "Manila",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#676b73",
+    "image": "/fabrics/catalogue/rolex-manila-34.webp",
+    "thumb": "/fabrics/catalogue/rolex-manila-34-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-simona-5491-35",
+    "volume": "Rolex",
+    "page": 35,
+    "serial": "35",
+    "collection": "Simona-5491",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#aba69d",
+    "image": "/fabrics/catalogue/rolex-simona-5491-35.webp",
+    "thumb": "/fabrics/catalogue/rolex-simona-5491-35-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-simona-5491-36",
+    "volume": "Rolex",
+    "page": 36,
+    "serial": "36",
+    "collection": "Simona-5491",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#b2b1b5",
+    "image": "/fabrics/catalogue/rolex-simona-5491-36.webp",
+    "thumb": "/fabrics/catalogue/rolex-simona-5491-36-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-simona-5491-37",
+    "volume": "Rolex",
+    "page": 37,
+    "serial": "37",
+    "collection": "Simona-5491",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#c4b2ae",
+    "image": "/fabrics/catalogue/rolex-simona-5491-37.webp",
+    "thumb": "/fabrics/catalogue/rolex-simona-5491-37-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-simona-5491-38",
+    "volume": "Rolex",
+    "page": 38,
+    "serial": "38",
+    "collection": "Simona-5491",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#a0acaa",
+    "image": "/fabrics/catalogue/rolex-simona-5491-38.webp",
+    "thumb": "/fabrics/catalogue/rolex-simona-5491-38-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-simona-5491-39",
+    "volume": "Rolex",
+    "page": 39,
+    "serial": "39",
+    "collection": "Simona-5491",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#6e6559",
+    "image": "/fabrics/catalogue/rolex-simona-5491-39.webp",
+    "thumb": "/fabrics/catalogue/rolex-simona-5491-39-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
+    "id": "rolex-simona-5491-40",
+    "volume": "Rolex",
+    "page": 40,
+    "serial": "40",
+    "collection": "Simona-5491",
+    "shade": "",
+    "composition": "100% poly",
+    "width": "48\"",
+    "tone": "#b3b9c0",
+    "image": "/fabrics/catalogue/rolex-simona-5491-40.webp",
+    "thumb": "/fabrics/catalogue/rolex-simona-5491-40-sm.webp",
+    "size": [
+      592,
+      663
+    ],
+    "catalogue": "Rolex"
+  },
+  {
     "id": "sapphire-sapphire-101-01",
     "volume": "Sapphire",
     "page": 1,
