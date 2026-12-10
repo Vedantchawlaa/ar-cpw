@@ -12,6 +12,9 @@ import {
     type InvestmentCategory,
     type InvestmentData,
     type InvestmentEntryData,
+    type Metal,
+    type MetalRates,
+    inrPerPureGram,
 } from "@/lib/investments";
 
 // Investments are the owners' own money: admin only, same rule as the other financial pages.
@@ -59,6 +62,9 @@ function toData(inv: Investment & { entries: InvestmentEntry[] }): InvestmentDat
         startDate: inv.startDate.toISOString(),
         endDate: iso(inv.endDate),
         targetAmount: inv.targetAmount,
+        metal: inv.metal === "GOLD" || inv.metal === "SILVER" ? inv.metal : null,
+        purity: inv.purity,
+        weightGrams: inv.weightGrams,
         currentValue: inv.currentValue,
         valuedAt: iso(inv.valuedAt),
         interestRate: inv.interestRate,
@@ -103,6 +109,9 @@ const InvestmentSchema = z.object({
     startDate: z.string().datetime(),
     endDate: optionalDate,
     targetAmount: money.nullable(),
+    metal: z.enum(["GOLD", "SILVER"]).nullable().default(null),
+    purity: z.number().finite().gt(0).max(1).nullable().default(null),
+    weightGrams: z.number().finite().min(0).max(1e7).nullable().default(null),
     currentValue: money.nullable(),
     interestRate: z.number().finite().min(0).max(100).nullable(),
     maturityDate: optionalDate,
@@ -132,6 +141,9 @@ export async function saveInvestment(input: InvestmentInput): Promise<Result<Inv
             startDate: new Date(v.startDate),
             endDate: v.endDate ? new Date(v.endDate) : null,
             targetAmount: v.targetAmount,
+            metal: v.metal as Metal | null,
+            purity: v.metal ? v.purity : null,
+            weightGrams: v.metal ? v.weightGrams : null,
             currentValue: v.currentValue,
             valuedAt: v.currentValue === null ? null : valueChanged ? new Date() : existing?.valuedAt ?? new Date(),
             interestRate: v.interestRate,
@@ -253,5 +265,44 @@ export async function deleteInvestmentEntry(id: string): Promise<Result<Investme
     } catch (error) {
         console.error("Failed to delete investment entry:", error);
         return { success: false, error: "Could not delete the entry." };
+    }
+}
+
+// ---- Live metal rates ----
+// gold-api.com gives international spot in USD per troy ounce; exchangerate-api.com gives USD to INR.
+// Both are free and need no key. Kept for 10 minutes so the page stays quick.
+let ratesCache: { at: number; rates: MetalRates } | null = null;
+const RATES_TTL_MS = 10 * 60 * 1000;
+
+async function fetchJson(url: string) {
+    const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error(`${url} answered ${res.status}`);
+    return res.json();
+}
+
+export async function getMetalRates(): Promise<MetalRates | null> {
+    if (!(await isAdminUser())) return null;
+    if (ratesCache && Date.now() - ratesCache.at < RATES_TTL_MS) return ratesCache.rates;
+    try {
+        const [gold, silver, fx] = await Promise.all([
+            fetchJson("https://api.gold-api.com/price/XAU"),
+            fetchJson("https://api.gold-api.com/price/XAG"),
+            fetchJson("https://open.er-api.com/v6/latest/USD"),
+        ]);
+        const usdInr = Number(fx?.rates?.INR);
+        const goldUsd = Number(gold?.price);
+        const silverUsd = Number(silver?.price);
+        if (![usdInr, goldUsd, silverUsd].every(n => Number.isFinite(n) && n > 0)) throw new Error("Unexpected price data");
+        const rates: MetalRates = {
+            gold: inrPerPureGram(goldUsd, usdInr),
+            silver: inrPerPureGram(silverUsd, usdInr),
+            usdInr,
+            updatedAt: typeof gold?.updatedAt === "string" ? gold.updatedAt : new Date().toISOString(),
+        };
+        ratesCache = { at: Date.now(), rates };
+        return rates;
+    } catch (error) {
+        console.error("Failed to load metal rates:", error);
+        return ratesCache?.rates ?? null; // an older rate beats none
     }
 }

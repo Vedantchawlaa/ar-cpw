@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment, useMemo, useState, useTransition } from "react";
+import { Fragment, useEffect, useMemo, useState, useTransition } from "react";
+import { formatDistanceToNow } from "date-fns";
 import { addMonths, format } from "date-fns";
 import {
     ArrowDownLeft, ArrowUpRight, Check, ChevronLeft, ChevronRight, Coins, Gem, Landmark, LandPlot,
@@ -11,11 +12,12 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import {
-    deleteInvestment, deleteInvestmentEntry, saveInvestment, saveInvestmentEntry, setInstalmentPaid,
+    deleteInvestment, deleteInvestmentEntry, getMetalRates, saveInvestment, saveInvestmentEntry, setInstalmentPaid,
 } from "@/lib/actions/investment-actions";
 import {
     CATEGORY_KEYS, ENTRY_KINDS, ENTRY_KIND_KEYS, INTERVALS, INVESTMENT_CATEGORIES,
-    dueMonthsInYear, dueStatus, endFromTenure, formatINR, instalmentProgress, isDueInMonth, paymentFor, summarise, summariseAll, tenureMonths,
+    dueMonthsInYear, dueStatus, endFromTenure, formatINR, instalmentProgress, isDueInMonth, liveWorth, gramsHeld, METALS, paymentFor, summarise, summariseAll, tenureMonths,
+    type Metal, type MetalRates,
     type DueStatus, type EntryKind, type InvestmentCategory, type InvestmentData, type InvestmentEntryData,
 } from "@/lib/investments";
 
@@ -114,6 +116,22 @@ type Tab = "checklist" | "portfolio";
 
 export function InvestmentsPortal({ initialInvestments }: { initialInvestments: InvestmentData[] }) {
     const [investments, setInvestments] = useState(initialInvestments);
+    const [rates, setRates] = useState<MetalRates | null>(null);
+    const [ratesOpen, setRatesOpen] = useState(false);
+    const toggleRates = () => setRatesOpen(open => !open);
+    const hasMetal = investments.some(i => i.metal);
+    const showRates = hasMetal || investments.some(i => i.category === "JEWELLERY");
+
+    // Live gold and silver rates, refreshed every 10 minutes while the page is open
+    useEffect(() => {
+        if (!showRates) return;
+        let alive = true;
+        const load = () => getMetalRates().then(r => { if (!alive) return; if (r) setRates(r); }).catch(() => {});
+        load();
+        const timer = window.setInterval(load, 10 * 60 * 1000);
+        return () => { alive = false; window.clearInterval(timer); };
+    }, [showRates]);
+    const live = (inv: InvestmentData) => liveWorth(inv, rates);
     const [tab, setTab] = useState<Tab>(initialInvestments.some(i => i.recurring) ? "checklist" : "portfolio");
     const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
     const [category, setCategory] = useState<InvestmentCategory | "ALL">("ALL");
@@ -127,7 +145,7 @@ export function InvestmentsPortal({ initialInvestments }: { initialInvestments: 
         setInvestments(list => (list.some(i => i.id === inv.id) ? list.map(i => (i.id === inv.id ? inv : i)) : [...list, inv]));
 
     const active = investments.filter(i => !i.closed);
-    const totals = useMemo(() => summariseAll(investments), [investments]);
+    const totals = useMemo(() => summariseAll(investments, inv => liveWorth(inv, rates)), [investments, rates]);
     const year = month.getFullYear();
     const m = month.getMonth();
     const recurring = active.filter(i => i.recurring).sort((a, b) => (a.dueDay ?? 99) - (b.dueDay ?? 99) || a.name.localeCompare(b.name));
@@ -172,6 +190,11 @@ export function InvestmentsPortal({ initialInvestments }: { initialInvestments: 
                     <h1 className="text-3xl font-bold tracking-tight text-zinc-900">Investments</h1>
                     <p className="text-zinc-500 text-sm">Jewellery, land, SIPs, FDs and more. Tick instalments each month and record what you buy and sell.</p>
                 </div>
+                {showRates && (
+                    <Button variant="outline" onClick={toggleRates} aria-pressed={ratesOpen}>
+                        <Coins className="mr-1.5 h-4 w-4 text-amber-600" />{ratesOpen ? "Hide live rates" : "Live rates"}
+                    </Button>
+                )}
                 <Button onClick={() => setEditing("new")}><Plus className="mr-1.5 h-4 w-4" />Add investment</Button>
             </div>
 
@@ -184,7 +207,7 @@ export function InvestmentsPortal({ initialInvestments }: { initialInvestments: 
 
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <Stat label="Put in" value={formatINR(totals.netInvested)} sub={totals.sold > 0 ? `${formatINR(totals.invested)} in, ${formatINR(totals.sold)} sold` : `${active.length} active investment${active.length === 1 ? "" : "s"}`} icon={Wallet} tone="bg-sky-100 text-sky-700" />
-                <Stat label="Worth now" value={formatINR(totals.value)} sub="Uses current value where entered" icon={Coins} tone="bg-amber-100 text-amber-700" />
+                <Stat label="Worth now" value={formatINR(totals.value)} sub={hasMetal && rates ? "Jewellery at live rates" : "Uses current value where entered"} icon={Coins} tone="bg-amber-100 text-amber-700" />
                 <Stat label="Returns received" value={formatINR(totals.income)} sub="Interest, dividends, rent" icon={ArrowDownLeft} tone="bg-emerald-100 text-emerald-700" />
                 <Stat
                     label={`${format(new Date(), "MMMM")} instalments`}
@@ -202,6 +225,8 @@ export function InvestmentsPortal({ initialInvestments }: { initialInvestments: 
                     tone="bg-violet-100 text-violet-700"
                 />
             </div>
+
+            {showRates && ratesOpen && <RatesStrip rates={rates} />}
 
             <div className="inline-flex rounded-lg bg-zinc-100 p-1 text-sm">
                 {([["checklist", "Monthly checklist"], ["portfolio", "Portfolio"]] as [Tab, string][]).map(([key, label]) => (
@@ -370,7 +395,7 @@ export function InvestmentsPortal({ initialInvestments }: { initialInvestments: 
                             Nothing here yet. Use <b>Add investment</b> for your jewellery, land, SIPs, FDs and the rest.
                         </div>
                     ) : grouped.map(g => {
-                        const t = summariseAll(g.items);
+                        const t = summariseAll(g.items, live);
                         const { icon: Icon } = CATEGORY_STYLE[g.category];
                         return (
                             <section key={g.category} className="space-y-2">
@@ -379,7 +404,7 @@ export function InvestmentsPortal({ initialInvestments }: { initialInvestments: 
                                     <div className="text-sm text-zinc-500">Put in {formatINR(t.netInvested)} · worth {formatINR(t.value)}</div>
                                 </div>
                                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                                    {g.items.map(inv => <InvestmentCard key={inv.id} inv={inv} onOpen={() => setOpenId(inv.id)} />)}
+                                    {g.items.map(inv => <InvestmentCard key={inv.id} inv={inv} live={live(inv)} onOpen={() => setOpenId(inv.id)} />)}
                                 </div>
                             </section>
                         );
@@ -412,6 +437,7 @@ export function InvestmentsPortal({ initialInvestments }: { initialInvestments: 
                 {opened && (
                     <InvestmentDetail
                         inv={opened}
+                        rates={rates}
                         onChange={replace}
                         onEdit={() => setEditing(opened)}
                         onDeleted={() => { setInvestments(list => list.filter(i => i.id !== opened.id)); setOpenId(null); }}
@@ -422,8 +448,8 @@ export function InvestmentsPortal({ initialInvestments }: { initialInvestments: 
     );
 }
 
-function InvestmentCard({ inv, onOpen }: { inv: InvestmentData; onOpen: () => void }) {
-    const s = summarise(inv);
+function InvestmentCard({ inv, live, onOpen }: { inv: InvestmentData; live: number | null; onOpen: () => void }) {
+    const s = summarise(inv, live);
     const last = inv.entries[0];
     return (
         <button type="button" onClick={onOpen} className={cn("rounded-xl border bg-white p-4 text-left shadow-sm transition hover:border-zinc-300 hover:shadow", inv.closed && "opacity-60")}>
@@ -439,7 +465,7 @@ function InvestmentCard({ inv, onOpen }: { inv: InvestmentData; onOpen: () => vo
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
                 <div><div className="text-zinc-500">Put in</div><div className="font-semibold tabular-nums text-zinc-900">{formatINR(s.netInvested)}</div></div>
-                <div><div className="text-zinc-500">Worth</div><div className="font-semibold tabular-nums text-zinc-900">{s.currentValue === null ? "—" : formatINR(s.currentValue)}</div></div>
+                <div><div className="flex items-center gap-1 text-zinc-500">Worth{live !== null && <span className="rounded bg-emerald-100 px-1 text-[9px] font-semibold uppercase text-emerald-700">Live</span>}</div><div className="font-semibold tabular-nums text-zinc-900">{s.currentValue === null ? "—" : formatINR(s.currentValue)}</div></div>
                 <div>
                     <div className="text-zinc-500">Gain</div>
                     <div className={cn("font-semibold tabular-nums", s.gain === null ? "text-zinc-400" : s.gain >= 0 ? "text-emerald-700" : "text-red-600")}>
@@ -475,6 +501,25 @@ function TargetBar({ inv }: { inv: InvestmentData }) {
     );
 }
 
+function RatesStrip({ rates }: { rates: MetalRates | null }) {
+    if (!rates) return <div className="rounded-lg border bg-white px-4 py-2.5 text-sm text-zinc-500">Loading live gold and silver rates…</div>;
+    const items: [string, number, string][] = [
+        ["Gold 24K", rates.gold * 0.999 * 10, "10 g"],
+        ["Gold 22K", rates.gold * 0.916 * 10, "10 g"],
+        ["Silver", rates.silver * 0.999 * 1000, "kg"],
+    ];
+    return (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-lg border border-amber-200 bg-gradient-to-r from-amber-50 to-white px-4 py-2.5 text-sm">
+            {items.map(([label, v, per]) => (
+                <span key={label} className="text-zinc-600">{label} <b className="tabular-nums text-zinc-900">{formatINR(v)}</b><span className="text-zinc-500">/{per}</span></span>
+            ))}
+            <span className="ml-auto text-xs text-zinc-500" title={`USD/INR ${rates.usdInr.toFixed(2)}. International spot plus 6% import duty and 3% GST. Jewellers' buy-back is lower; making charges not included.`}>
+                Approx. Indian rate incl. duty &amp; GST · updated {formatDistanceToNow(new Date(rates.updatedAt), { addSuffix: true })}
+            </span>
+        </div>
+    );
+}
+
 function InvestmentForm({ initial, defaultCategory, onCancel, onSaved }: {
     initial: InvestmentData | null;
     defaultCategory?: InvestmentCategory;
@@ -495,6 +540,9 @@ function InvestmentForm({ initial, defaultCategory, onCancel, onSaved }: {
     const [firstQty, setFirstQty] = useState("");
     const [firstUnit, setFirstUnit] = useState("");
     const [value, setValue] = useState(initial?.currentValue?.toString() ?? "");
+    const [metal, setMetal] = useState<Metal | "">(initial?.metal ?? "");
+    const [purity, setPurity] = useState<number>(initial?.purity ?? 0.916);
+    const [weight, setWeight] = useState(initial?.weightGrams?.toString() ?? "");
     const [rate, setRate] = useState(initial?.interestRate?.toString() ?? "");
     const [maturity, setMaturity] = useState(toDateInput(initial?.maturityDate ?? null));
     const [reference, setReference] = useState(initial?.reference ?? "");
@@ -512,7 +560,7 @@ function InvestmentForm({ initial, defaultCategory, onCancel, onSaved }: {
 
     const submit = () => {
         setError(null);
-        const numbers = { tenure: num(tenure), target: num(target), instalment: num(instalment), dueDay: num(dueDay), value: num(value), rate: num(rate), firstAmount: num(firstAmount), firstQty: num(firstQty) };
+        const numbers = { weight: num(weight), tenure: num(tenure), target: num(target), instalment: num(instalment), dueDay: num(dueDay), value: num(value), rate: num(rate), firstAmount: num(firstAmount), firstQty: num(firstQty) };
         if (Object.values(numbers).some(n => Number.isNaN(n))) return setError("Amounts must be numbers.");
         const startIso = recurring ? fromMonthInput(start) : fromDateInput(boughtOn);
         if (!startIso) return setError(recurring ? "Choose the first instalment month." : "Choose the date.");
@@ -529,6 +577,9 @@ function InvestmentForm({ initial, defaultCategory, onCancel, onSaved }: {
                 endDate: recurring && numbers.tenure ? endFromTenure(startIso, Math.round(numbers.tenure)) : null,
                 targetAmount: numbers.target,
                 currentValue: numbers.value,
+                metal: cat === "JEWELLERY" && metal ? metal : null,
+                purity: cat === "JEWELLERY" && metal ? purity : null,
+                weightGrams: cat === "JEWELLERY" && metal ? numbers.weight : null,
                 interestRate: numbers.rate,
                 maturityDate: fromDateInput(maturity),
                 reference,
@@ -601,7 +652,28 @@ function InvestmentForm({ initial, defaultCategory, onCancel, onSaved }: {
 
             <div className="grid grid-cols-2 gap-3">
                 {!recurring && <Field label="Final / maturity amount (₹)" hint="Optional"><Input inputMode="decimal" value={target} onChange={e => setTarget(e.target.value)} /></Field>}
-                <Field label="Worth now (₹)" hint="Optional, update any time"><Input inputMode="decimal" value={value} onChange={e => setValue(e.target.value)} /></Field>
+                {cat === "JEWELLERY" && (
+                    <div className="col-span-2 grid grid-cols-3 gap-3 rounded-lg border border-amber-200 bg-amber-50/50 p-3">
+                        <Field label="Metal" hint="For live worth">
+                            <select className={selectCls} value={metal} onChange={e => { const v = e.target.value as Metal | ""; setMetal(v); if (v) setPurity(METALS[v].purities[v === "GOLD" ? 1 : 0].value); }}>
+                                <option value="">Not metal</option>
+                                <option value="GOLD">Gold</option>
+                                <option value="SILVER">Silver</option>
+                            </select>
+                        </Field>
+                        {metal && (
+                            <>
+                                <Field label="Purity">
+                                    <select className={selectCls} value={purity} onChange={e => setPurity(Number(e.target.value))}>
+                                        {METALS[metal].purities.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
+                                    </select>
+                                </Field>
+                                <Field label="Weight (g)" hint="Empty: grams from entries"><Input inputMode="decimal" value={weight} onChange={e => setWeight(e.target.value)} placeholder="500" /></Field>
+                            </>
+                        )}
+                    </div>
+                )}
+                <Field label="Worth now (₹)" hint={cat === "JEWELLERY" && metal ? "Used only when live rates are unavailable" : "Optional, update any time"}><Input inputMode="decimal" value={value} onChange={e => setValue(e.target.value)} /></Field>
                 <Field label={cat === "LAND" ? "Plot / khasra no." : "Account / folio / policy no."}><Input value={reference} onChange={e => setReference(e.target.value)} /></Field>
                 {showRate && <Field label="Interest rate (%)"><Input inputMode="decimal" value={rate} onChange={e => setRate(e.target.value)} placeholder="7.1" /></Field>}
                 {showRate && <Field label="Matures on"><Input type="date" value={maturity} onChange={e => setMaturity(e.target.value)} /></Field>}
@@ -622,13 +694,16 @@ function InvestmentForm({ initial, defaultCategory, onCancel, onSaved }: {
     );
 }
 
-function InvestmentDetail({ inv, onChange, onEdit, onDeleted }: {
+function InvestmentDetail({ inv, rates, onChange, onEdit, onDeleted }: {
     inv: InvestmentData;
+    rates: MetalRates | null;
     onChange: (inv: InvestmentData) => void;
     onEdit: () => void;
     onDeleted: () => void;
 }) {
-    const s = summarise(inv);
+    const liveValue = liveWorth(inv, rates);
+    const s = summarise(inv, liveValue);
+    const grams = gramsHeld(inv);
     const [entryForm, setEntryForm] = useState<InvestmentEntryData | EntryKind | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [pending, startTransition] = useTransition();
@@ -676,7 +751,8 @@ function InvestmentDetail({ inv, onChange, onEdit, onDeleted }: {
 
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-                    {s.currentValue !== null && <><dt className="text-zinc-500">Worth now</dt><dd className="font-medium">{formatINR(s.currentValue)}</dd></>}
+                    {s.currentValue !== null && <><dt className="text-zinc-500">Worth now</dt><dd className="font-medium">{formatINR(s.currentValue)}{liveValue !== null && rates && inv.metal && grams !== null && <span className="ml-1.5 text-xs font-normal text-zinc-500">live: {grams} g × {Math.round((inv.purity ?? 1) * 1000)} × {formatINR(inv.metal === "GOLD" ? rates.gold : rates.silver)}/g fine</span>}</dd></>}
+                    {inv.metal && grams === null && <><dt className="text-zinc-500">Live worth</dt><dd className="text-amber-700">Add the weight (Edit), or grams on a Bought entry</dd></>}
                     {facts.map(([k, v]) => <Fragment key={k}><dt className="text-zinc-500">{k}</dt><dd>{v}</dd></Fragment>)}
                 </dl>
                 <div className="flex gap-2">

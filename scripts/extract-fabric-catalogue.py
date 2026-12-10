@@ -85,6 +85,8 @@ def apply_overrides(volume: str, page_no: int, spec: dict) -> dict:
             spec.update(rule.get("set", {}))
             for key in rule.get("drop", []):
                 spec[key] = ""
+            if rule.get("skip"):  # leave this fabric out of the library altogether
+                spec["skip"] = True
     return spec
 
 
@@ -267,6 +269,8 @@ def extract_spec_text(volume: str, doc: fitz.Document) -> list:
             print(f"  ! {volume} p{i+1}: no spec block, skipped", file=sys.stderr)
             continue
         specs = apply_overrides(volume, i + 1, specs)
+        if specs.get("skip"):
+            continue
         serial = specs["serial"] or f"{i+1:02d}"
         fid = f"{vslug}-{slugify(specs['collection'])}-{slugify(serial)}"
         rect = swatch_rect(page)
@@ -318,6 +322,8 @@ def extract_design_text(volume: str, doc: fitz.Document) -> list:
             print(f"  ! {volume} p{i+1}: no design label, skipped", file=sys.stderr)
             continue
         spec = apply_overrides(volume, i + 1, spec)
+        if spec.get("skip"):
+            continue
         serial = spec["serial"] or f"{i+1:02d}"
         fid = f"{vslug}-{slugify(spec['collection'])}-{slugify(serial)}"
         rect = swatch_rect(page, x_range=(70, 506), y_seed=330, flood=True)  # shiny fabric: only border-connected white is background
@@ -474,6 +480,8 @@ def extract_flat_ocr(volume: str, doc: fitz.Document) -> list:
             continue
         box = (int(frac[0] * im.width), int(frac[1] * im.height), int(frac[2] * im.width), int(frac[3] * im.height))
         spec = apply_overrides(volume, i + 1, spec)
+        if spec.get("skip"):
+            continue
         serial = spec["serial"] or f"{i+1:02d}"
         fid = f"{vslug}-{slugify(spec['collection'])}-{slugify(serial)}"
         entry = {
@@ -572,6 +580,8 @@ def extract_circles(volume: str, doc: fitz.Document) -> list:
             serial = f"{n:02d}"
             spec = apply_overrides(volume, i + 1, {"serial": serial, "collection": collection, "shade": "",
                                                    "composition": "", "width": "", "weight": "", "family": ""})
+            if spec.get("skip"):
+                continue
             fid = f"{vslug}-{slugify(spec['collection'])}-{serial}"
             entries.append({
                 "id": fid, "volume": volume, "page": i + 1, "serial": serial,

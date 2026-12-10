@@ -653,5 +653,22 @@
         }
       }
     ]
+  },
+  "Punch": {
+    "_note": "Punch 105 removed from the library at the owner's request.",
+    "rules": [
+      {
+        "pages": [
+          5,
+          10,
+          15,
+          20,
+          25,
+          30,
+          35
+        ],
+        "skip": true
+      }
+    ]
   }
 }

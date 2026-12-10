@@ -73,3 +73,26 @@ test("tenure: 120 months from Dec 2026 ends Nov 2036, and counts instalments", a
     assert.deepEqual(instalmentProgress(plan, 2027, 1), { number: 3, total: 120 });
     assert.deepEqual(instalmentProgress(plan, 2036, 11), { number: null, total: 120 });
 });
+
+test("live jewellery worth: grams from entries, purity and Indian duty", async () => {
+    const { inrPerPureGram, liveWorth, gramsHeld, summarise } = await import("./investments.ts");
+    // $3110.35/oz at ₹90 = ₹9000/g before duty; x1.06 x1.03
+    const pure = inrPerPureGram(3110.34768, 90);
+    assert.ok(Math.abs(pure - 9000 * 1.06 * 1.03) < 0.01);
+    const rates = { gold: 10000, silver: 100, usdInr: 90, updatedAt: "" };
+    const chain = {
+        metal: "GOLD", purity: 0.916, weightGrams: null, closed: false, currentValue: 150000,
+        entries: [
+            { kind: "BUY", amount: 120000, quantity: 20, unit: "grams" },
+            { kind: "BUY", amount: 60000, quantity: 10, unit: "g" },
+            { kind: "SELL", amount: 50000, quantity: 5, unit: "gm" },
+        ],
+    };
+    assert.equal(gramsHeld(chain), 25);
+    assert.equal(liveWorth(chain, rates), 25 * 0.916 * 10000);
+    assert.equal(Math.round(summarise(chain, liveWorth(chain, rates)).currentValue), 229000); // live beats the typed value
+    const brick = { metal: "SILVER", purity: 0.999, weightGrams: 500, closed: false, entries: [] };
+    assert.equal(liveWorth(brick, rates), 49950);
+    assert.equal(liveWorth({ ...brick, weightGrams: null }, rates), null); // no weight known
+    assert.equal(liveWorth(brick, null), null); // prices unavailable
+});

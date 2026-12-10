@@ -860,6 +860,9 @@ model Investment {
   startDate      DateTime          @default(now())
   endDate        DateTime?
   targetAmount   Float? // goal or maturity amount ("final amount")
+  metal          String? // GOLD | SILVER, for live prices on jewellery
+  purity         Float? // fine metal share: 0.999, 0.916, 0.925...
+  weightGrams    Float? // if empty, grams come from Bought/Sold entries
   currentValue   Float? // what it is worth today, entered by hand
   valuedAt       DateTime?
   interestRate   Float?
