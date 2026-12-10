@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 // @ts-ignore
-import { Bell, LayoutDashboard, LineChart, Package, Settings, Users, FileText, Zap, Smartphone, DollarSign, ShoppingBag, Store, Ruler, Clock, UserCog, NotebookPen, Briefcase, Globe, ShieldCheck } from "lucide-react";
+import { Bell, LayoutDashboard, LineChart, Package, Settings, Users, FileText, Zap, Smartphone, DollarSign, ShoppingBag, Store, Ruler, Clock, UserCog, NotebookPen, Briefcase, Globe, ShieldCheck, PiggyBank } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { getReminderCount } from "@/lib/actions/reminder-actions";
@@ -142,6 +142,12 @@ export function Sidebar() {
             href: "/transactions",
             icon: DollarSign,
             label: "Transactions",
+            adminOnly: true,
+        },
+        {
+            href: "/investments",
+            icon: PiggyBank,
+            label: "Investments",
             adminOnly: true,
         },
         {

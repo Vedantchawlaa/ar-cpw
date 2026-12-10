@@ -61,7 +61,9 @@
       "Bash(node /private/tmp/claude-501/-Users-tushr-ar-cpw/882f7a33-e570-459e-b322-4e39eccb7df0/scratchpad/pw/r.mjs /private/tmp/claude-501/-Users-tushr-ar-cpw/882f7a33-e570-459e-b322-4e39eccb7df0/scratchpad/preview2)",
       "Bash(python3 - *)",
       "Bash(sed -n 56,66p scripts/extract-fabric-catalogue.py; sed -n '/^def parse_specs/,/^def source_scale/p' scripts/extract-fabric-catalogue.py | head -40; grep -n '\"width\": specs\\\\[\"width\"\\\\]' scripts/extract-fabric-catalogue.py; grep -n \"Spec term\" src/components/fabrics/FabricLibrary.tsx; grep -n \"width: string;\" src/lib/fabric-catalogue.ts)",
-      "Bash(sed -n 1,40p src/lib/fabric-catalogue.ts | grep -n \"interface\\\\|: string\\\\|?:\" ; sed -n '/^export function fabricTypeFor/,/^}/p;/^export function groupFabricsByCollection/,/^}/p' src/lib/fabric-catalogue.ts; grep -n \"fabricTypeFor\" src/components/fabrics/FabricLibrary.tsx)"
+      "Bash(sed -n 1,40p src/lib/fabric-catalogue.ts | grep -n \"interface\\\\|: string\\\\|?:\" ; sed -n '/^export function fabricTypeFor/,/^}/p;/^export function groupFabricsByCollection/,/^}/p' src/lib/fabric-catalogue.ts; grep -n \"fabricTypeFor\" src/components/fabrics/FabricLibrary.tsx)",
+      "Bash(node --experimental-strip-types --test src/lib/investments.test.mjs)",
+      "Bash(curl -s -o /dev/null -w '%{http_code} %{redirect_url}\\\\n' localhost:3000/investments)"
     ],
     "additionalDirectories": [
       "/Users/tushr/ar-cpw/src/app/(protected)/leads/[id]",
