@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
-import { Plus, Trash2, ChevronDown, ChevronRight, Save, Camera, X, FileDown, Undo2, Upload, Paperclip } from "lucide-react";
+import { Plus, Trash2, ChevronDown, ChevronRight, Save, Camera, X, FileDown, Undo2, Upload, Paperclip, Check, CopyCheck, ListChecks } from "lucide-react";
 import { saveMeasurement } from "@/lib/actions/measurement-actions";
 import { getProducts } from "@/lib/actions/product-actions";
 import { getLeads } from "@/lib/actions/lead-actions";
@@ -526,6 +526,95 @@ export function MeasurementEditor({
                 )
             }))
         })));
+    };
+
+    type BulkProductField = "trackProduct" | "fabricProduct" | "backingProduct" | "sheerFabricProduct" | "sheerTrackProduct";
+    const [appliedFlash, setAppliedFlash] = useState<string | null>(null);
+
+    /** Windows that show this picker, so a bulk apply only fills fields that are in use. */
+    const showsPicker = (item: MeasurementItem, field: BulkProductField, type: string) => {
+        if (item.type !== type) return false;
+        switch (field) {
+            case "trackProduct": return item.trackRequired !== false;
+            case "fabricProduct": return true;
+            case "backingProduct": return !!item.backingRequired;
+            case "sheerFabricProduct": return !!item.sheerRequired;
+            case "sheerTrackProduct": return !!item.sheerRequired && item.trackRequired !== false;
+        }
+    };
+
+    /** Copy this window's product to every window of the same type, or only to `onlyIds` (undo reverts it). */
+    const applyProductToAll = (source: MeasurementItem, field: BulkProductField, onlyIds?: Set<string>) => {
+        const value = source[field];
+        if (!value) return;
+        setFloors(prev => prev.map(floor => ({
+            ...floor,
+            rooms: floor.rooms.map(room => ({
+                ...room,
+                items: room.items.map(item => {
+                    if (!showsPicker(item, field, source.type)) return item;
+                    if (onlyIds && !onlyIds.has(item.id)) return item;
+                    const next = { ...item, [field]: value };
+                    // A sheer track still on its main-track default follows the new main track
+                    if (field === "trackProduct" && item.sheerRequired && (!item.sheerTrackProduct || item.sheerTrackProduct === item.trackProduct)) {
+                        next.sheerTrackProduct = value;
+                    }
+                    return next;
+                })
+            }))
+        })));
+        const key = `${source.id}:${field}`;
+        setAppliedFlash(key);
+        setTimeout(() => setAppliedFlash(k => (k === key ? null : k)), 1500);
+    };
+
+    /** "Apply to selected" picker: which windows get the source window's product. */
+    const [applyPick, setApplyPick] = useState<{ source: MeasurementItem; field: BulkProductField; selected: Set<string> } | null>(null);
+
+    const productNameFor = (field: BulkProductField, id?: string) => {
+        if (!id) return "";
+        const list = field === "trackProduct" || field === "sheerTrackProduct" ? trackProducts : fabricProducts;
+        return list.find((p: { id: string; name?: string }) => p.id === id)?.name || "";
+    };
+
+    const toggleApplyPick = (ids: string[], on: boolean) => {
+        setApplyPick(prev => {
+            if (!prev) return prev;
+            const selected = new Set(prev.selected);
+            ids.forEach(id => (on ? selected.add(id) : selected.delete(id)));
+            return { ...prev, selected };
+        });
+    };
+
+    const applyAllButton = (item: MeasurementItem, field: BulkProductField) => {
+        const done = appliedFlash === `${item.id}:${field}`;
+        const typeLabel = item.type === "Fabric Blind" ? "fabric blinds" : "curtains";
+        const linkClass = "inline-flex items-center gap-0.5 text-[10px] font-medium text-blue-600 hover:text-blue-800 hover:underline disabled:text-zinc-300 disabled:no-underline disabled:cursor-not-allowed";
+        if (done) {
+            return <span className="ml-2 inline-flex items-center gap-0.5 text-[10px] font-medium text-green-600"><Check className="h-3 w-3" /> Applied</span>;
+        }
+        return (
+            <span className="ml-2 inline-flex items-center gap-2">
+                <button
+                    type="button"
+                    disabled={!item[field]}
+                    onClick={() => applyProductToAll(item, field)}
+                    title={item[field] ? `Use this for all ${typeLabel}` : "Select a product first"}
+                    className={linkClass}
+                >
+                    <CopyCheck className="h-3 w-3" /> All
+                </button>
+                <button
+                    type="button"
+                    disabled={!item[field]}
+                    onClick={() => setApplyPick({ source: item, field, selected: new Set() })}
+                    title={item[field] ? `Choose which ${typeLabel} get this` : "Select a product first"}
+                    className={linkClass}
+                >
+                    <ListChecks className="h-3 w-3" /> Select…
+                </button>
+            </span>
+        );
     };
 
     const addItem = (floorId: string, roomId: string) => {
@@ -1157,6 +1246,7 @@ export function MeasurementEditor({
                                                         <div className="md:col-span-2">
                                                             <label className="text-xs text-zinc-500 block mb-1">
                                                                 {item.type === 'Fabric Blind' ? 'Track · Roman Channel' : 'Track Product'}
+                                                                {applyAllButton(item, 'trackProduct')}
                                                             </label>
                                                             <SearchableSelect
                                                                 options={trackProducts.map((p: any) => ({ id: p.id, name: p.name, rate: p.rate }))}
@@ -1200,6 +1290,7 @@ export function MeasurementEditor({
                                                     <div className="md:col-span-3">
                                                         <label className="text-xs text-zinc-500 block mb-1">
                                                             {item.type === 'Fabric Blind' ? 'Main Fabric Product' : 'Fabric Product'}
+                                                            {applyAllButton(item, 'fabricProduct')}
                                                         </label>
                                                         <SearchableSelect
                                                             options={fabricProducts.map((p: any) => ({ id: p.id, name: p.name, rate: p.rate }))}
@@ -1242,7 +1333,7 @@ export function MeasurementEditor({
                                                         {item.backingRequired && (
                                                             <>
                                                                 <div className="md:col-span-3">
-                                                                    <label className="text-xs text-zinc-500 block mb-1">Backing Fabric Product</label>
+                                                                    <label className="text-xs text-zinc-500 block mb-1">Backing Fabric Product{applyAllButton(item, 'backingProduct')}</label>
                                                                     <SearchableSelect
                                                                         options={fabricProducts.map((p: any) => ({ id: p.id, name: p.name, rate: p.rate }))}
                                                                         value={item.backingProduct || ""}
@@ -1298,7 +1389,7 @@ export function MeasurementEditor({
                                                 {item.type === 'Curtain' && item.sheerRequired && (
                                                     <>
                                                         <div className="md:col-span-3">
-                                                            <label className="text-xs text-zinc-500 block mb-1">Sheer Fabric Product</label>
+                                                            <label className="text-xs text-zinc-500 block mb-1">Sheer Fabric Product{applyAllButton(item, 'sheerFabricProduct')}</label>
                                                             <SearchableSelect
                                                                 options={fabricProducts.map((p: any) => ({ id: p.id, name: p.name, rate: p.rate }))}
                                                                 value={item.sheerFabricProduct || ""}
@@ -1360,7 +1451,7 @@ export function MeasurementEditor({
                                                         {item.trackRequired !== false && (
                                                             <>
                                                                 <div className="md:col-span-2">
-                                                                    <label className="text-xs text-zinc-500 block mb-1">Sheer Track Product</label>
+                                                                    <label className="text-xs text-zinc-500 block mb-1">Sheer Track Product{applyAllButton(item, 'sheerTrackProduct')}</label>
                                                                     <SearchableSelect
                                                                         options={trackProducts.map((p: any) => ({ id: p.id, name: p.name, rate: p.rate }))}
                                                                         value={item.sheerTrackProduct || ""}
@@ -1661,6 +1752,106 @@ export function MeasurementEditor({
                             </Button>
                         </DialogFooter>
                     </form>
+                    );
+                })()}
+            </Dialog>
+
+            <Dialog open={!!applyPick} onOpenChange={(open) => { if (!open) setApplyPick(null); }}>
+                {applyPick && (() => {
+                    const { source, field, selected } = applyPick;
+                    const productName = productNameFor(field, source[field]) || "this product";
+                    const groups = floors
+                        .map(floor => ({
+                            floor,
+                            rooms: floor.rooms
+                                .map(room => ({ room, items: room.items.filter(i => i.id !== source.id && showsPicker(i, field, source.type)) }))
+                                .filter(g => g.items.length > 0)
+                        }))
+                        .filter(g => g.rooms.length > 0);
+                    const allIds = groups.flatMap(g => g.rooms.flatMap(r => r.items.map(i => i.id)));
+                    const fieldLabel = {
+                        trackProduct: source.type === "Fabric Blind" ? "Roman channel" : "track",
+                        fabricProduct: "fabric",
+                        backingProduct: "backing fabric",
+                        sheerFabricProduct: "sheer fabric",
+                        sheerTrackProduct: "sheer track",
+                    }[field];
+                    return (
+                        <>
+                            <DialogHeader>
+                                <DialogTitle>Apply {fieldLabel} to selected</DialogTitle>
+                                <DialogDescription>
+                                    Tick the windows or rooms that should use <span className="font-semibold text-slate-800">{productName}</span>.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <DialogContent>
+                                {allIds.length === 0 ? (
+                                    <p className="text-sm text-slate-500">No other {source.type === "Fabric Blind" ? "fabric blinds" : "curtains"} use this field.</p>
+                                ) : (
+                                    <div className="space-y-3">
+                                        <div className="flex items-center gap-3 text-xs">
+                                            <button type="button" className="font-medium text-blue-600 hover:underline" onClick={() => toggleApplyPick(allIds, true)}>Select all</button>
+                                            <button type="button" className="font-medium text-blue-600 hover:underline" onClick={() => toggleApplyPick(allIds, false)}>Clear</button>
+                                            <span className="ml-auto text-slate-500">{selected.size} selected</span>
+                                        </div>
+                                        <div className="max-h-[50vh] space-y-3 overflow-y-auto pr-1">
+                                            {groups.map(({ floor, rooms }) => (
+                                                <div key={floor.id} className="space-y-2">
+                                                    {groups.length > 1 && <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{floor.name}</p>}
+                                                    {rooms.map(({ room, items }) => {
+                                                        const ids = items.map(i => i.id);
+                                                        const picked = ids.filter(id => selected.has(id)).length;
+                                                        return (
+                                                            <div key={room.id} className="rounded-md border">
+                                                                <label className="flex cursor-pointer items-center gap-2 bg-slate-50 px-3 py-1.5 text-sm font-medium">
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        className="h-4 w-4 rounded border-gray-300 text-blue-600"
+                                                                        checked={picked === ids.length}
+                                                                        ref={(el) => { if (el) el.indeterminate = picked > 0 && picked < ids.length; }}
+                                                                        onChange={(e) => toggleApplyPick(ids, e.target.checked)}
+                                                                    />
+                                                                    {room.name}
+                                                                </label>
+                                                                <div className="divide-y">
+                                                                    {items.map(i => {
+                                                                        const current = productNameFor(field, i[field]);
+                                                                        return (
+                                                                            <label key={i.id} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 pl-8 text-sm">
+                                                                                <input
+                                                                                    type="checkbox"
+                                                                                    className="h-4 w-4 rounded border-gray-300 text-blue-600"
+                                                                                    checked={selected.has(i.id)}
+                                                                                    onChange={(e) => toggleApplyPick([i.id], e.target.checked)}
+                                                                                />
+                                                                                <span className="flex-1 truncate">{i.name}</span>
+                                                                                <span className={`truncate text-xs ${current ? "text-slate-500" : "italic text-slate-400"}`}>
+                                                                                    {current || "not set"}
+                                                                                </span>
+                                                                            </label>
+                                                                        );
+                                                                    })}
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </DialogContent>
+                            <DialogFooter className="gap-2">
+                                <Button type="button" variant="outline" onClick={() => setApplyPick(null)}>Cancel</Button>
+                                <Button
+                                    type="button"
+                                    disabled={selected.size === 0}
+                                    onClick={() => { applyProductToAll(source, field, selected); setApplyPick(null); }}
+                                >
+                                    Apply to {selected.size} window{selected.size === 1 ? "" : "s"}
+                                </Button>
+                            </DialogFooter>
+                        </>
                     );
                 })()}
             </Dialog>
