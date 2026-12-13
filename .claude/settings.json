@@ -65,7 +65,9 @@
       "Bash(node --experimental-strip-types --test src/lib/investments.test.mjs)",
       "Bash(curl -s -o /dev/null -w '%{http_code} %{redirect_url}\\\\n' localhost:3000/investments)",
       "Bash(awk -F: '{print $1}')",
-      "Bash(awk '$1 ~ /^5[2-8][0-9]:/')"
+      "Bash(awk '$1 ~ /^5[2-8][0-9]:/')",
+      "Bash(brew --version)",
+      "Bash(~/.local/bin/gh auth *)"
     ],
     "additionalDirectories": [
       "/Users/tushr/ar-cpw/src/app/(protected)/leads/[id]",
