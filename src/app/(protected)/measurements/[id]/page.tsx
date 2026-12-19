@@ -2,6 +2,8 @@ import { getMeasurementById } from "@/lib/actions/measurement-actions";
 import { MeasurementEditor } from "@/components/leads/MeasurementEditor";
 import { SizesToShare } from "@/components/leads/SizesToShare";
 import { AccessoryCounter } from "@/components/leads/AccessoryCounter";
+import { FabricToOrder } from "@/components/leads/FabricToOrder";
+import type { MeasurementDataLike } from "@/lib/fabric-order";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -46,6 +48,7 @@ export default async function MeasurementEditPage({ params }: PageProps) {
             <Tabs defaultValue="measurements" className="space-y-4">
                 <TabsList>
                     <TabsTrigger value="measurements">Measurements & Sizing</TabsTrigger>
+                    {measurement && <TabsTrigger value="to-order">To Order</TabsTrigger>}
                     {measurement && <TabsTrigger value="sizes">Sizes to Share</TabsTrigger>}
                     {measurement && <TabsTrigger value="accessories">Accessory Counter</TabsTrigger>}
                 </TabsList>
@@ -59,6 +62,15 @@ export default async function MeasurementEditPage({ params }: PageProps) {
                         initialReferenceFiles={measurement?.referenceFiles || []}
                     />
                 </TabsContent>
+                {measurement && (
+                    <TabsContent value="to-order" className="space-y-4">
+                        <FabricToOrder
+                            initialData={measurement.data as MeasurementDataLike}
+                            customerName={measurement.customerName}
+                            title={measurement.title}
+                        />
+                    </TabsContent>
+                )}
                 {measurement && (
                     <TabsContent value="sizes" className="space-y-4">
                         <SizesToShare
