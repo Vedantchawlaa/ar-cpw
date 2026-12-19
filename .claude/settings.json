@@ -67,14 +67,32 @@
       "Bash(awk -F: '{print $1}')",
       "Bash(awk '$1 ~ /^5[2-8][0-9]:/')",
       "Bash(brew --version)",
-      "Bash(~/.local/bin/gh auth *)"
+      "Bash(~/.local/bin/gh auth *)",
+      "Bash(git checkout *)",
+      "Bash(grep -n -i \"wa.me\\\\|tel:\\\\|mailto:\\\\|+91\" src/app/contact/page.tsx src/components/layout/*.tsx | head; sed -n '/devDependencies/,/}/p' package.json; grep -n '\"tailwind\\\\|\"sharp\\\\|\"zod' package.json; ls node_modules/sharp >/dev/null 2>&1 && echo SHARP_OK; head -40 src/app/globals.css; grep -n \"EMAILJS\\\\|TURNSTILE\\\\|GA_\" .env* 2>/dev/null | sed 's/=.*/=…/'; ls src/lib/db.ts && head -20 src/lib/db.ts; grep -rn \"source:\" src/lib/sales-crm.ts 2>/dev/null | head -5; grep -n \"SOURCES\\\\|LEAD_SOURCES\\\\|PRODUCT_INTERESTS\" -r src/lib | head)",
+      "Bash(git switch *)",
+      "Bash(sed -n '/^model LeadStatusHistory/,/^}/p;/^model LeadActivity/,/^}/p' prisma/schema.prisma | grep -n \"changedById\\\\|userId\\\\|type \\\\|summary\")",
+      "Bash(node --experimental-strip-types --test src/lib/export-enquiry.test.mjs)",
+      "Bash(sed -i '' 's/import { useEffect, useState, type AnchorHTMLAttributes/import { useEffect, useState, useSyncExternalStore, type AnchorHTMLAttributes/' src/components/export/ExportAnalytics.tsx)",
+      "Bash(sed -i '' 's/whatsapp: \"+52 1\", message/whatsapp: \"+52 55 1234 5678\", message/; s/\"ana@example.com\", \"+52 1\",/\"ana@example.com\", \"+52 55 1234 5678\",/' src/lib/export-enquiry.test.mjs)",
+      "Bash(sed -i '' 's/localStorage.setItem\\(CONSENT_KEY, c\\);/try {\\\\n            localStorage.setItem\\(CONSENT_KEY, c\\);\\\\n        } catch {\\\\n            \\\\/\\\\/ storage blocked: the choice holds for this page view only\\\\n        }/' src/components/export/ExportAnalytics.tsx)",
+      "Bash(npx --no-install playwright --version)",
+      "Bash(git commit *)",
+      "Bash(git status *)",
+      "Bash(node --experimental-strip-types --test src/lib/fabric-order.test.mjs)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" --max-time 120 \"http://localhost:3000/leads/afbfcecc-3bd5-4787-832a-5fdb235b2103?tab=to-order\")",
+      "Bash(node --experimental-strip-types --test src/lib/curtain-stitching.test.mjs)",
+      "Bash(npx tsc *)"
     ],
     "additionalDirectories": [
       "/Users/tushr/ar-cpw/src/app/(protected)/leads/[id]",
       "/Users/tushr/ar-cpw/src/components/fabrics",
       "/Users/tushr/ar-cpw/public/fabrics/catalogue",
       "/Users/tushr/ar-cpw/scripts",
-      "/Users/tushr/ar-cpw/src/lib"
+      "/Users/tushr/ar-cpw/src/lib",
+      "/Users/tushr/ar-cpw",
+      "/Users/tushr/ar-cpw/prisma",
+      "/private/tmp/claude-501/s/337155498318"
     ]
   }
 }
