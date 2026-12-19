@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
-import { Plus, Trash2, ChevronDown, ChevronRight, Save, Camera, X, FileDown, Undo2, Upload, Paperclip, Check, CopyCheck, ListChecks } from "lucide-react";
+import { Plus, Trash2, ChevronDown, ChevronRight, Save, Camera, X, FileDown, Undo2, Upload, Paperclip, Check, CopyCheck, ListChecks, FileText } from "lucide-react";
 import { saveMeasurement } from "@/lib/actions/measurement-actions";
 import { getProducts } from "@/lib/actions/product-actions";
 import { getLeads } from "@/lib/actions/lead-actions";
@@ -845,7 +845,8 @@ export function MeasurementEditor({
         }));
     };
 
-    const handleSave = async () => {
+    /** Saves the sheet; returns the save result, or null when it can't be saved yet. */
+    const persist = async () => {
         // Auto-populate customer name from selected lead if not provided
         let finalCustomerName = customerName;
         if (!finalCustomerName && selectedLeadId) {
@@ -859,7 +860,7 @@ export function MeasurementEditor({
         // Skip validation if we're on a lead page (leadId is already set)
         if (!leadId && !title && !finalCustomerName && !selectedLeadId) {
             alert("Please provide a Title or select a Lead.");
-            return;
+            return null;
         }
 
         setLoading(true);
@@ -873,6 +874,26 @@ export function MeasurementEditor({
             title
         });
         setLoading(false);
+        return result;
+    };
+
+    /** One click: save the sheet, then open a draft quotation filled from it (fabric, tracks, blinds, stitching). */
+    const [makingQuotation, setMakingQuotation] = useState(false);
+    const handleMakeQuotation = async () => {
+        setMakingQuotation(true);
+        const result = await persist();
+        const id = measurementId || result?.data?.id;
+        if (result?.success && id) {
+            router.push(`/quotations/new?measurementId=${id}`);
+            return;
+        }
+        setMakingQuotation(false);
+        if (result) alert(result.error || "Failed to save measurements");
+    };
+
+    const handleSave = async () => {
+        const result = await persist();
+        if (!result) return;
         if (result.success) {
             if (!measurementId && !leadId && !selectedLeadId && result.data?.id) {
                 // If creating new standalone, redirect to edit page
@@ -905,6 +926,16 @@ export function MeasurementEditor({
                     >
                         <Undo2 className="h-4 w-4" />
                         Undo
+                    </Button>
+                    <Button
+                        variant="outline"
+                        onClick={handleMakeQuotation}
+                        disabled={loading || makingQuotation}
+                        title="Saves this sheet and opens a quotation filled from it, with curtain stitching"
+                        className="gap-2"
+                    >
+                        <FileText className="h-4 w-4" />
+                        {makingQuotation ? "Opening..." : "Make Quotation"}
                     </Button>
                     <Button
                         onClick={handleSave}

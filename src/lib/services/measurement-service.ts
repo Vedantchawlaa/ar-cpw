@@ -2,6 +2,7 @@ import db from "@/lib/db";
 import { Actor } from "./types";
 import { createQuotation } from "./quotation-service";
 import { isMeasurementItemIncluded } from "@/lib/client-file";
+import { stitchingLines } from "@/lib/curtain-stitching";
 
 export interface SaveMeasurementInput {
     id?: string;
@@ -289,6 +290,9 @@ export async function generateQuotationFromMeasurement(actor: Actor | null, meas
             }
         }
     }
+
+    // Curtain stitching on every quotation: one line per style, quantity = number of curtains
+    quotationItems.push(...stitchingLines(data));
 
     if (quotationItems.length === 0) {
         return { success: false, error: "No items with products selected found in measurement" };

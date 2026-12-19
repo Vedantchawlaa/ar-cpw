@@ -3,6 +3,7 @@ import { getMeasurementById } from "@/lib/actions/measurement-actions";
 import { getProducts } from "@/lib/actions/product-actions";
 import QuotationBuilder from "@/components/quotations/QuotationBuilder";
 import { isMeasurementItemIncluded } from "@/lib/client-file";
+import { stitchingLines } from "@/lib/curtain-stitching";
 
 export default async function NewQuotationPage({
     searchParams
@@ -250,6 +251,11 @@ export default async function NewQuotationPage({
                         }
                     }
                 }
+            }
+
+            // Curtain stitching on every quotation: one line per style, quantity = number of curtains
+            for (const line of stitchingLines(data)) {
+                items.push({ id: `${items.length + 1}`, ...line });
             }
 
             // Group items by product name and rate to combine quantities
