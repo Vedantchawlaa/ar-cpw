@@ -28,6 +28,7 @@ export function AccessoryCounter({ initialData, measurementId, customerName }: {
     // Base Calculations
     let autoRippleCount = 0;
     let autoPinchCount = 0;
+    let autoEyeletCount = 0;
     let windowsWithTies = 0;
     let totalBlinds = 0;
     
@@ -81,16 +82,11 @@ export function AccessoryCounter({ initialData, measurementId, customerName }: {
 
                 if (item.type === "Curtain") {
                     const qty = parseInt(item.quantity || "1", 10);
-                    const isPinch = item.curtainType !== "Ripple Fold"; // default is pinch pleat
-                    
-                    if (isPinch) autoPinchCount += qty;
-                    else autoRippleCount += qty;
-                    
-                    if (item.sheerRequired) {
-                        const sheerQty = parseInt(item.sheerQuantity || "1", 10);
-                        if (isPinch) autoPinchCount += sheerQty;
-                        else autoRippleCount += sheerQty;
-                    }
+                    // default is pinch pleat; eyelet panels need no rings or hooks
+                    const panels = qty + (item.sheerRequired ? parseInt(item.sheerQuantity || "1", 10) : 0);
+                    if (item.curtainType === "Ripple Fold") autoRippleCount += panels;
+                    else if (item.curtainType === "Eyelet") autoEyeletCount += panels;
+                    else autoPinchCount += panels;
 
                     if (item.tiesRequired) {
                         windowsWithTies += 1;
@@ -209,6 +205,7 @@ export function AccessoryCounter({ initialData, measurementId, customerName }: {
                 body: [
                     ["[   ]", "Ripple Fold Curtains", activeRipple.toString()],
                     ["[   ]", "Pinch Pleat Curtains", activePinch.toString()],
+                    ["[   ]", "Eyelet Curtains (no rings / hooks)", autoEyeletCount.toString()],
                     ["[   ]", "TOTAL RINGS REQUIRED", totalRings.toString()],
                     ["[   ]", "TOTAL HOOKS REQUIRED", totalHooks.toString()],
                 ],
@@ -219,7 +216,7 @@ export function AccessoryCounter({ initialData, measurementId, customerName }: {
                     2: { halign: 'right', fontStyle: 'bold' }
                 },
                 didParseCell: function(data) {
-                    if (data.section === 'body' && (data.row.index === 2 || data.row.index === 3)) {
+                    if (data.section === 'body' && (data.row.index === 3 || data.row.index === 4)) {
                         data.cell.styles.fillColor = [240, 245, 255];
                         data.cell.styles.textColor = [0, 50, 150];
                     }
@@ -369,6 +366,11 @@ export function AccessoryCounter({ initialData, measurementId, customerName }: {
                                 <div className="text-[10px] text-slate-400 mt-1">Found: {autoPinchCount}</div>
                             </div>
                         </div>
+                        {autoEyeletCount > 0 && (
+                            <p className="text-xs text-slate-500">
+                                {autoEyeletCount} eyelet {autoEyeletCount === 1 ? "panel" : "panels"}: no rings or hooks needed.
+                            </p>
+                        )}
 
                         <div className="bg-blue-50/50 p-4 rounded-lg flex justify-between items-center border border-blue-100">
                             <span className="text-slate-600 font-medium">Total Rings:</span>

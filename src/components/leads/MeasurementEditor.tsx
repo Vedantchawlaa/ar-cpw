@@ -73,7 +73,7 @@ interface MeasurementItem {
     sheerWidth?: string; // Separate width for sheer
     sheerHeight?: string; // Separate height for sheer
     mountType?: "Ceiling" | "Wall"; // Mount preference
-    curtainType?: "Pinch Pleat" | "Ripple Fold"; // Style type
+    curtainType?: "Pinch Pleat" | "Ripple Fold" | "Eyelet"; // Style type
     tiesRequired?: boolean; // Whether curtain ties are needed
     optional?: boolean; // Optional window/item (unchecked by default)
     optionalIncluded?: boolean; // Whether an optional item is included in file & totals
@@ -543,6 +543,21 @@ export function MeasurementEditor({
         }
     };
 
+    /** Tick or untick "Include Base Track" on every curtain in one go (undo reverts it). */
+    const setTrackOnAllCurtains = (on: boolean) => {
+        setFloors(prevFloors => prevFloors.map(floor => ({
+            ...floor,
+            rooms: floor.rooms.map(room => ({
+                ...room,
+                items: room.items.map(item =>
+                    item.type === 'Curtain' && (item.trackRequired !== false) !== on ? calculateValues(item, 'trackRequired', on) : item
+                )
+            }))
+        })));
+    };
+    const curtainCount = floors.reduce((n, f) => n + f.rooms.reduce((m, r) => m + r.items.filter(i => i.type === 'Curtain').length, 0), 0);
+    const curtainsWithTrack = floors.reduce((n, f) => n + f.rooms.reduce((m, r) => m + r.items.filter(i => i.type === 'Curtain' && i.trackRequired !== false).length, 0), 0);
+
     /** Copy this window's product to every window of the same type, or only to `onlyIds` (undo reverts it). */
     const applyProductToAll = (source: MeasurementItem, field: BulkProductField, onlyIds?: Set<string>) => {
         const value = source[field];
@@ -924,6 +939,16 @@ export function MeasurementEditor({
                 <p className="text-xs text-muted-foreground pb-2">
                     Recalculates every curtain&apos;s quantity, fabric &amp; track using this coverage. Default: 18&quot;.
                 </p>
+                {curtainCount > 0 && (
+                    <Button
+                        variant="outline"
+                        onClick={() => setTrackOnAllCurtains(curtainsWithTrack === 0)}
+                        className="h-9 sm:ml-auto"
+                        title="Ticks or unticks Include Base Track on every curtain. Undo reverts it."
+                    >
+                        {curtainsWithTrack > 0 ? `Remove track from all curtains (${curtainsWithTrack})` : "Add track to all curtains"}
+                    </Button>
+                )}
             </div>
 
             <div className="p-3 border rounded-md bg-zinc-50 space-y-2">
@@ -1222,11 +1247,20 @@ export function MeasurementEditor({
                                                         <label className="flex items-center gap-2 cursor-pointer">
                                                             <input
                                                                 type="radio"
-                                                                checked={item.curtainType !== "Ripple Fold"}
+                                                                checked={item.curtainType !== "Ripple Fold" && item.curtainType !== "Eyelet"}
                                                                 onChange={() => updateItem(floor.id, room.id, item.id, 'curtainType', "Pinch Pleat")}
                                                                 className="text-blue-600 focus:ring-blue-500 w-4 h-4"
                                                             />
                                                             <span className="text-sm font-medium text-slate-700 hover:text-blue-600">Pinch Pleat</span>
+                                                        </label>
+                                                        <label className="flex items-center gap-2 cursor-pointer">
+                                                            <input
+                                                                type="radio"
+                                                                checked={item.curtainType === "Eyelet"}
+                                                                onChange={() => updateItem(floor.id, room.id, item.id, 'curtainType', "Eyelet")}
+                                                                className="text-blue-600 focus:ring-blue-500 w-4 h-4"
+                                                            />
+                                                            <span className="text-sm font-medium text-slate-700 hover:text-blue-600">Eyelet</span>
                                                         </label>
 
                                                         <label className="flex items-center gap-2 cursor-pointer">

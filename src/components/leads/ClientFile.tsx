@@ -244,7 +244,7 @@ function Stat({ label, value, className = "" }: { label: string; value: string; 
 }
 
 type Style = { curtainType: string; mount: string };
-const STYLE_OPTIONS = [{ value: "Ripple Fold", label: "Ripple" }, { value: "Pinch Pleat", label: "Pleat" }];
+const STYLE_OPTIONS = [{ value: "Ripple Fold", label: "Ripple" }, { value: "Pinch Pleat", label: "Pleat" }, { value: "Eyelet", label: "Eyelet" }];
 const MOUNT_OPTIONS = [{ value: "Wall", label: "Wall" }, { value: "Ceiling", label: "Ceiling" }];
 
 /** Click to set ripple / pleat and wall / ceiling for each curtain window, then save. */
@@ -307,7 +307,7 @@ function CurtainStyleEditor({ leadId, windows, onSaved }: { leadId: string; wind
             </CardHeader>
             <CardContent className="space-y-3">
                 <p className="text-xs text-slate-500">
-                    {count("curtainType", "Ripple Fold")} ripple · {count("curtainType", "Pinch Pleat")} pleat · {count("mount", "Wall")} wall · {count("mount", "Ceiling")} ceiling
+                    {count("curtainType", "Ripple Fold")} ripple · {count("curtainType", "Pinch Pleat")} pleat · {count("curtainType", "Eyelet")} eyelet · {count("mount", "Wall")} wall · {count("mount", "Ceiling")} ceiling
                 </p>
                 <div className="divide-y rounded-md border">
                     {windows.map((w) => (

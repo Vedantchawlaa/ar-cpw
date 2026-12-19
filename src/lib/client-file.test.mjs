@@ -190,3 +190,18 @@ test("fabric blind calculates ((Height + 20) / 39) * ceil(Width / 44) and counts
     assert.match(s.blinds[0].shade, /42\.00 sqft/);
     assert.match(s.blinds[0].shade, /Backing 5\.00m/);
 });
+
+test("eyelet curtains are counted on their own and add no rings or hooks", () => {
+    const job = buildJobSummary({
+        floors: [{ name: "G", rooms: [{ name: "Bed", items: [
+            { id: "e1", name: "E1", type: "Curtain", width: "60", height: "90", quantity: "2", curtainType: "Eyelet", sheerRequired: true, sheerQuantity: "2" },
+            { id: "p1", name: "P1", type: "Curtain", width: "60", height: "90", quantity: "2", curtainType: "Pinch Pleat" },
+        ] }] }],
+    });
+    const a = job.accessories;
+    assert.equal(a.eyeletCurtains, 4);
+    assert.equal(a.pinchCurtains, 2);
+    assert.equal(a.rippleCurtains, 0);
+    assert.equal(a.rings, 14);
+    assert.equal(job.windows[0].curtainType, "Eyelet");
+});

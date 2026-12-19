@@ -3,6 +3,8 @@ import { getMeasurementByLeadId } from "@/lib/actions/measurement-actions";
 import { MeasurementEditor } from "@/components/leads/MeasurementEditor";
 import { SizesToShare } from "@/components/leads/SizesToShare";
 import { AccessoryCounter } from "@/components/leads/AccessoryCounter";
+import { FabricToOrder } from "@/components/leads/FabricToOrder";
+import type { MeasurementDataLike } from "@/lib/fabric-order";
 import { LeadForm } from "@/components/leads/LeadForm";
 import { ClientFile, DownloadClientFileButton } from "@/components/leads/ClientFile";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
@@ -21,7 +23,7 @@ interface PageProps {
 export default async function LeadDetailPage({ params, searchParams }: PageProps) {
     const { id } = await params;
     const { tab } = await searchParams;
-    const TABS = ["details", "measurements", "sizes", "accessories", "client-file"];
+    const TABS = ["details", "measurements", "to-order", "sizes", "accessories", "client-file"];
 
     const lead = await getLeadById(id);
 
@@ -50,6 +52,7 @@ export default async function LeadDetailPage({ params, searchParams }: PageProps
                 <TabsList>
                     <TabsTrigger value="details">Lead Details</TabsTrigger>
                     <TabsTrigger value="measurements">Measurements & Sizing</TabsTrigger>
+                    <TabsTrigger value="to-order">To Order</TabsTrigger>
                     <TabsTrigger value="sizes">Sizes to Share</TabsTrigger>
                     <TabsTrigger value="accessories">Accessory Counter</TabsTrigger>
                     <TabsTrigger value="client-file">Client File</TabsTrigger>
@@ -71,6 +74,12 @@ export default async function LeadDetailPage({ params, searchParams }: PageProps
                         initialData={measurement.data?.data}
                         initialNotes={measurement.data?.notes}
                         initialReferenceFiles={measurement.data?.referenceFiles || []}
+                    />
+                </TabsContent>
+                <TabsContent value="to-order" className="space-y-4">
+                    <FabricToOrder
+                        initialData={(measurement.data?.data ?? null) as MeasurementDataLike | null}
+                        customerName={lead.name}
                     />
                 </TabsContent>
                 <TabsContent value="sizes" className="space-y-4">

@@ -212,7 +212,7 @@ export async function getClientFileData(leadId: string): Promise<{ ok: true; dat
 
 export interface CurtainStyleChange {
     itemId: string;
-    curtainType?: "Ripple Fold" | "Pinch Pleat";
+    curtainType?: "Ripple Fold" | "Pinch Pleat" | "Eyelet";
     mountType?: "Wall" | "Ceiling";
 }
 
@@ -226,7 +226,7 @@ export async function updateCurtainStyles(leadId: string, changes: CurtainStyleC
     if (!session?.user) return { ok: false, error: "Please sign in again." };
     const valid = changes.every(
         (c) => typeof c.itemId === "string" &&
-            (c.curtainType === undefined || c.curtainType === "Ripple Fold" || c.curtainType === "Pinch Pleat") &&
+            (c.curtainType === undefined || c.curtainType === "Ripple Fold" || c.curtainType === "Pinch Pleat" || c.curtainType === "Eyelet") &&
             (c.mountType === undefined || c.mountType === "Wall" || c.mountType === "Ceiling"),
     );
     if (!valid || changes.length === 0 || changes.length > 500) return { ok: false, error: "Invalid changes." };

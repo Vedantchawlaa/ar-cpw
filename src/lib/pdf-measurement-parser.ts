@@ -20,7 +20,7 @@ interface ParsedItem {
     sheerTrackSize?: string;
     sqft?: string;
     mountType?: "Ceiling" | "Wall";
-    curtainType?: "Pinch Pleat" | "Ripple Fold";
+    curtainType?: "Pinch Pleat" | "Ripple Fold" | "Eyelet";
     tiesRequired?: boolean;
     remarks?: string;
 }
@@ -170,8 +170,11 @@ export async function parseMeasurementPdfText(buffer: Buffer): Promise<{
 
                 const mountMatch = blockText.match(/Mount:\s*(Ceiling|Wall)/i);
                 if (mountMatch) item.mountType = mountMatch[1] as "Ceiling" | "Wall";
-                const styleMatch = blockText.match(/Style:\s*(Pinch Pleat|Ripple Fold)/i);
-                if (styleMatch) item.curtainType = styleMatch[1] as "Pinch Pleat" | "Ripple Fold";
+                const styleMatch = blockText.match(/Style:\s*(Pinch Pleat|Ripple Fold|Eyelet)/i);
+                if (styleMatch) {
+                    const found = styleMatch[1].toLowerCase();
+                    item.curtainType = found.startsWith("ripple") ? "Ripple Fold" : found.startsWith("eyelet") ? "Eyelet" : "Pinch Pleat";
+                }
                 const tiesMatch = blockText.match(/Ties:\s*(Yes|No)/i);
                 if (tiesMatch) item.tiesRequired = tiesMatch[1].toLowerCase() === "yes";
             } else {
@@ -182,7 +185,7 @@ export async function parseMeasurementPdfText(buffer: Buffer): Promise<{
                 .replace(/Main:.*?\d+(?:\.\d+)?(?:m|ft|in).*?(?=\n|$)/gi, "")
                 .replace(/Sheer:.*?\d+(?:\.\d+)?(?:m|ft|in).*?(?=\n|$)/gi, "")
                 .replace(/Mount:\s*(Ceiling|Wall)/i, "")
-                .replace(/Style:\s*(Pinch Pleat|Ripple Fold)/i, "")
+                .replace(/Style:\s*(Pinch Pleat|Ripple Fold|Eyelet)/i, "")
                 .replace(/Ties:\s*(Yes|No)/i, "")
                 .replace(/Blind\s*-\s*\d+(?:\.\d+)?sf/i, "")
                 .split("\n")

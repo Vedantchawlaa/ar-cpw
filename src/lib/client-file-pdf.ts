@@ -291,7 +291,7 @@ export async function downloadClientFilePdf(file: ClientFileData) {
         startY: y,
         head: [["Item", "Qty", "How it is counted"]],
         body: [
-            ["Hooks", String(a.hooks), `${a.rippleCurtains} ripple fold panels x 11 + ${a.pinchCurtains} pinch pleat panels x 7`],
+            ["Hooks", String(a.hooks), `${a.rippleCurtains} ripple fold panels x 11 + ${a.pinchCurtains} pinch pleat panels x 7${a.eyeletCurtains ? ` (${a.eyeletCurtains} eyelet panels need none)` : ""}`],
             ["Ceiling brackets", String(a.ceilingBrackets), 'One every 36" per ceiling track, at least 2'],
             ["Wall brackets", String(a.wallBrackets), 'One every 36" per wall track, at least 2'],
             ["Finials", String(a.finials), "From Sizes to Share"],

@@ -122,6 +122,8 @@ export interface BlindRow {
 export interface Accessories {
     rippleCurtains: number;
     pinchCurtains: number;
+    /** Eyelet panels: no runners or hooks, so not part of rings / hooks. */
+    eyeletCurtains: number;
     rings: number;
     hooks: number;
     ceilingBrackets: number;
@@ -172,7 +174,7 @@ export function buildJobSummary(data: any): JobSummary {
     const tracks: TrackRow[] = [];
     const curtains: CurtainRow[] = [];
     const blinds: BlindRow[] = [];
-    let ripple = 0, pinch = 0, windowsWithTies = 0;
+    let ripple = 0, pinch = 0, eyelet = 0, windowsWithTies = 0;
 
     for (const floor of floors) {
         for (const room of floor.rooms || []) {
@@ -321,8 +323,9 @@ export function buildJobSummary(data: any): JobSummary {
                     });
                     curtainCount += sheerQty;
                 }
-                if (curtainType === "Pinch Pleat") pinch += curtainCount;
-                else ripple += curtainCount;
+                if (curtainType === "Ripple Fold") ripple += curtainCount;
+                else if (curtainType === "Eyelet") eyelet += curtainCount;
+                else pinch += curtainCount;
                 if (item.tiesRequired) windowsWithTies++;
             }
         }
@@ -340,6 +343,7 @@ export function buildJobSummary(data: any): JobSummary {
         accessories: {
             rippleCurtains: ripple,
             pinchCurtains: pinch,
+            eyeletCurtains: eyelet,
             rings,
             hooks: rings,
             ceilingBrackets: sum((t) => (t.mount === "Ceiling" ? bracketsFor(t.size) : 0)),
